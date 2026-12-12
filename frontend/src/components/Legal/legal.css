@@ -1,0 +1,108 @@
+.legal {
+  --split: 1;
+  --light: 0;
+  min-height: 100svh;
+}
+.legal > header nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: var(--muted);
+}
+.legal > header nav a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  gap: 0.625rem;
+}
+.legal > header nav a[aria-current] {
+  color: var(--color-light);
+  font-weight: bold;
+}
+.legal > header nav a[aria-current]::after {
+  content: "→";
+  color: var(--color-primary);
+}
+.legal-name {
+  display: block;
+  width: 28%;
+  font-size: 6.25cqw;
+  margin: 3.5rem 0 2.5rem;
+}
+.legal-name:hover {
+  color: white;
+}
+.home-link {
+  color: var(--color-primary);
+  margin-bottom: 2rem;
+}
+.home-link:hover {
+  color: white;
+}
+.legal .stream {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  min-height: 100svh;
+  padding-top: clamp(2rem, 14svh, 9rem);
+}
+.legal article {
+  margin-bottom: 5rem;
+  font-size: clamp(1.0625rem, 2.6cqw, 1.1875rem);
+  color: #d0d0ce;
+  line-height: 1.55;
+}
+.legal h1 {
+  color: var(--color-light);
+  font-size: min(10.3cqw, 4rem);
+  padding-bottom: 1.85rem;
+  border-bottom: 1px solid var(--line);
+}
+.legal h2 {
+  color: var(--color-light);
+  font-size: clamp(1.75rem, 5cqw, 2.1875rem);
+  letter-spacing: -0.02em;
+}
+.legal section {
+  margin-top: clamp(2.5rem, 8cqw, 4rem);
+}
+.legal section a {
+  color: var(--color-accent);
+  text-underline-offset: 0.25em;
+}
+.legal li::marker {
+  color: var(--color-primary);
+}
+.legal .site-footer {
+  margin-top: auto;
+}
+@media (min-width: 64rem) and (min-height: 43rem) {
+  .legal > header {
+    grid-area: 1/1/2/-1;
+    position: sticky;
+    top: 0;
+    width: 34.615%;
+    padding-right: 2rem;
+    font-size: 1.125rem;
+  }
+  .legal .legal-name {
+    width: 100%;
+    margin-top: 3rem;
+  }
+}
+@media (max-width: 63.999rem), (max-height: 42.999rem) {
+  .legal .legal-name,
+  .legal > header nav a:not(.home-link) {
+    display: none;
+  }
+  .legal .home-link {
+    margin: 1.375rem 0 0;
+  }
+  .legal .stream {
+    padding-top: 1.5rem;
+    min-height: auto;
+  }
+  .legal h1 {
+    font-size: min(10.25cqw, 3.75rem);
+  }
+}
