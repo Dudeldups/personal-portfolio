@@ -1,25 +1,5 @@
 import type { TFunction } from "i18next";
 
-export type GitHubCommit = {
-  message: string;
-  url: string | null;
-  repo: string;
-  committedAt: string;
-  sha: string;
-  isPrivate: boolean;
-};
-
-export type SpotifyTrack = {
-  title: string;
-  artists: string;
-  album?: string;
-  url: string;
-  playedAt?: string;
-  observedAt?: string;
-  isPlaying?: boolean;
-  stale?: boolean;
-};
-
 export type AsyncState<T> = {
   data: T | null;
   isLoading: boolean;
@@ -71,12 +51,4 @@ export const formatRelativeDate = (
   }
 
   return formatDate(value, locale);
-};
-
-export const getErrorMessage = (t: TFunction, error: string | null) => {
-  if (error === "missing-config" || error === "request-failed") {
-    return t(`updates.errors.${error}`);
-  }
-
-  return t("updates.errors.request-failed");
 };

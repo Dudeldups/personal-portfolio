@@ -7,8 +7,9 @@ const Contact = () => {
   const { t } = useTranslation();
   const contactRef = useStoreRef("contact");
 
-  const isContactInView = useInView(contactRef ?? { current: null }, {
-    amount: 0.75,
+  const isContactInView = useInView(contactRef, {
+    amount: 0.25,
+    once: true,
   });
 
   return (
@@ -20,8 +21,7 @@ const Contact = () => {
         </hgroup>
 
         <ButtonContainer
-          hideText={false}
-          className={`mx-auto flex min-w-40 flex-col gap-6 transition-all duration-300 ${isContactInView ? "delay-300" : "translate-y-34 opacity-0"}`}
+          className={`mx-auto flex min-w-40 flex-col focus-within:translate-y-0 focus-within:opacity-100 focus-within:transition-none gap-6 transition-all duration-300 ${isContactInView ? "delay-300" : "translate-y-34 opacity-0"}`}
         />
       </div>
     </section>

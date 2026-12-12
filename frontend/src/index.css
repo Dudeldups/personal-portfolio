@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("./");
 
 @font-face {
   font-family: "Lato";
@@ -44,6 +44,11 @@
 @layer base {
   html {
     @apply motion-safe:scroll-smooth;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 4px;
   }
 
   body {
@@ -102,3 +107,11 @@
 
 @custom-variant hocus (&:hover, &:focus);
 @custom-variant hocus-visible (&:hover, &:focus-visible);
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+}

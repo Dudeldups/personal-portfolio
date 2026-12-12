@@ -1,6 +1,8 @@
 export const de = {
   translation: {
     general: {
+      pageError: "Diese Seite konnte nicht geladen werden.",
+      reload: "Neu laden",
       welcome: "Willkommen auf meiner Webseite",
       switcherLabel: "Sprache auswählen",
       scrollToTop: "Nach oben scrollen",
@@ -33,6 +35,7 @@ export const de = {
       desc: "Ich nutze eine große Bandbreite moderner Webtechnologien für Frontend- und Backend-Entwicklung sowie für Datenbanken, Docker, Deployment-Workflows und CI/CD.",
     },
     projects: {
+      previewAlt: "Vorschau von {{title}}",
       title: "Projekte",
       desc: "Hier sind einige Projekte, an denen ich gearbeitet habe. Du kannst die Live-Demo besuchen oder das Repository auf GitHub ansehen.",
       liveButton: "Vorschau",
@@ -63,6 +66,7 @@ export const de = {
         yesterday: "Gestern",
       },
       github: {
+        stale: "Letzter bekannter Stand",
         title: "GitHub",
         subtitle: "Letzter Commit",
         link: "Commit ansehen",

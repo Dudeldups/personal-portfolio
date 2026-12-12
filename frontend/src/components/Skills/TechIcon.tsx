@@ -61,6 +61,7 @@ const TechIcon = ({
 
   return (
     <Icon
+      aria-hidden="true"
       className={className}
       style={{
         color: isColored ? techColors[tech] : "var(--color-light)",

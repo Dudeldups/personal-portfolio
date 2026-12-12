@@ -22,6 +22,8 @@ i18n
     debug: import.meta.env.DEV,
 
     resources,
+    supportedLngs: Object.keys(availableLanguages),
+    load: "languageOnly",
     detection: {
       order: ["localStorage", "navigator"],
       caches: ["localStorage"],

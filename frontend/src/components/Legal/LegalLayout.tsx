@@ -24,7 +24,7 @@ const LegalLayout = ({ title, intro, children }: LegalLayoutProps) => {
             Arne Jacob
           </Link>
           <div className="flex items-center gap-6">
-            <nav className="hidden gap-4 sm:flex">
+            <nav className="hidden gap-4 md:flex">
               <Link to="/" className="transition-colors hover:text-primary">
                 {t("legal.backHome")}
               </Link>
@@ -46,7 +46,7 @@ const LegalLayout = ({ title, intro, children }: LegalLayoutProps) => {
         </div>
       </header>
 
-      <main className="flex-1 px-page py-14">
+      <main className="min-w-0 flex-1 px-page py-14 wrap-anywhere">
         <article className="mx-auto max-w-4xl">
           <h1 className="text-4xl md:text-5xl">{title}</h1>
           {intro ? <p className="mt-6 max-w-3xl text-lg">{intro}</p> : null}

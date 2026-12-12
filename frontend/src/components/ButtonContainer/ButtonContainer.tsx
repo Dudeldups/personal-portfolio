@@ -1,61 +1,53 @@
 import { useTranslation } from "react-i18next";
 import { MdOutlineEmail } from "react-icons/md";
-import { FaLinkedin } from "react-icons/fa6";
-import { FaGithub } from "react-icons/fa6";
+import { FaGithub, FaLinkedin } from "react-icons/fa6";
 
 type ButtonContainerProps = {
-  hideText: boolean;
-  hasRoundedButtons?: boolean;
-  className?: string;
+  compact?: boolean;
+  inactive?: boolean;
+  className: string;
 };
 
 const ButtonContainer = ({
-  hideText,
+  compact,
+  inactive,
   className,
-  hasRoundedButtons,
 }: ButtonContainerProps) => {
   const { t } = useTranslation();
+  const links = [
+    {
+      href: "mailto:hi@dudeldups.dev",
+      label: t("contact.button"),
+      Icon: MdOutlineEmail,
+    },
+    {
+      href: "https://linkedin.com/in/arne-jacob/",
+      label: "LinkedIn",
+      Icon: FaLinkedin,
+    },
+    { href: "https://github.com/Dudeldups", label: "GitHub", Icon: FaGithub },
+  ];
 
   return (
-    <ul className={className}>
-      <li>
-        <a
-          href="mailto:hi@dudeldups.dev"
-          className={`btn flex items-center gap-2 ${hasRoundedButtons ? "aspect-square rounded-full" : ""}`}
-        >
-          <MdOutlineEmail className="text-2xl text-darkest" />
-
-          <span className={`text-darkest ${hideText ? "hidden" : ""}`}>
-            {t("contact.button")}
-          </span>
-        </a>
-      </li>
-      <li>
-        <a
-          target="_blank"
-          rel="noopener noreferrer"
-          href="https://linkedin.com/in/arne-jacob/"
-          className={`btn flex items-center gap-2 ${hasRoundedButtons ? "aspect-square rounded-full" : ""}`}
-        >
-          <FaLinkedin className="text-2xl text-darkest" />
-          <span className={`text-darkest ${hideText ? "hidden" : ""}`}>
-            LinkedIn
-          </span>
-        </a>
-      </li>
-      <li>
-        <a
-          target="_blank"
-          rel="noopener noreferrer"
-          href="https://github.com/Dudeldups"
-          className={`btn flex items-center gap-2 ${hasRoundedButtons ? "aspect-square rounded-full" : ""}`}
-        >
-          <FaGithub className="text-2xl text-darkest" />
-          <span className={`text-darkest ${hideText ? "hidden" : ""}`}>
-            GitHub
-          </span>
-        </a>
-      </li>
+    <ul className={className} inert={inactive}>
+      {links.map(({ href, label, Icon }) => (
+        <li key={href}>
+          <a
+            href={href}
+            target={href.startsWith("https:") ? "_blank" : undefined}
+            rel="noopener noreferrer"
+            title={compact ? label : undefined}
+            className={
+              compact
+                ? "flex size-12 items-center justify-center rounded-full bg-light text-darkest transition-colors duration-300 hocus-visible:bg-primary"
+                : "btn flex items-center gap-2 text-darkest"
+            }
+          >
+            <Icon className="text-2xl" aria-hidden="true" />
+            <span className={compact ? "sr-only" : undefined}>{label}</span>
+          </a>
+        </li>
+      ))}
     </ul>
   );
 };

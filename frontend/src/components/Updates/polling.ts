@@ -1,4 +1,4 @@
-// Browser requests use our own cached backend; they do not directly poll Spotify.
+// The backend owns both upstream caches.
 const POLL_INTERVAL_MS = 30_000;
 const RETRY_INTERVAL_MS = 10_000;
 
@@ -6,10 +6,23 @@ type PollingOptions<T> = {
   load: (signal: AbortSignal) => Promise<T>;
   onSuccess: (value: T) => void;
   onError: () => void;
+  onHidden?: () => void;
+  intervalMs?: number;
+  followUpMs?: number;
+  isStale?: (value: T) => boolean;
 };
 
-export function startSpotifyPolling<T>({ load, onSuccess, onError }: PollingOptions<T>): () => void {
+export function startPolling<T>({
+  load,
+  onSuccess,
+  onError,
+  onHidden,
+  intervalMs = POLL_INTERVAL_MS,
+  followUpMs = 5000,
+  isStale,
+}: PollingOptions<T>): () => void {
   let disposed = false;
+  let retriedStale = false;
   let timeoutId: number | undefined;
   let currentController: AbortController | null = null;
 
@@ -25,10 +38,14 @@ export function startSpotifyPolling<T>({ load, onSuccess, onError }: PollingOpti
 
     const controller = new AbortController();
     currentController = controller;
-    let nextDelay = POLL_INTERVAL_MS;
+    let nextDelay = intervalMs;
     try {
       const value = await load(controller.signal);
       if (disposed || controller.signal.aborted) return;
+      // Pick up a completed background refresh once without hammering a failing upstream.
+      const stale = isStale?.(value) ?? false;
+      if (stale && !retriedStale) nextDelay = followUpMs;
+      retriedStale = stale;
       onSuccess(value);
     } catch {
       if (disposed || controller.signal.aborted) return;
@@ -44,6 +61,7 @@ export function startSpotifyPolling<T>({ load, onSuccess, onError }: PollingOpti
     window.clearTimeout(timeoutId);
     if (document.hidden) {
       currentController?.abort();
+      onHidden?.();
     } else if (currentController) {
       schedule(1_000);
     } else {

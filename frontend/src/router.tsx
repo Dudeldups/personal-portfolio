@@ -1,10 +1,12 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 import App from "./App";
+import RouteFallback from "./pages/RouteFallback";
 import HomePage from "./pages/HomePage";
 
 export const router = createBrowserRouter([
   {
     element: <App />,
+    errorElement: <RouteFallback />,
     children: [
       {
         path: "/",
@@ -26,7 +28,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "*",
-        element: <Navigate to="/" replace />,
+        element: <RouteFallback missing />,
       },
     ],
   },

@@ -1,0 +1,277 @@
+process.env.ACTIVITY_STATE_DIR = "";
+// Run after npm run build with Playwright available on NODE_PATH and Chrome installed.
+const { chromium } = require("playwright");
+const { once } = require("node:events");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+
+Object.assign(process.env, {
+  NODE_ENV: "production",
+  FRONTEND_DIST_PATH: path.resolve(__dirname, "../../frontend/dist"),
+  GITHUB_ACCESS_TOKEN: "test",
+  SPOTIFY_CLIENT_ID: "test",
+  SPOTIFY_CLIENT_SECRET: "test",
+  SPOTIFY_REFRESH_TOKEN: "test",
+  SPOTIFY_LAST_KNOWN_FILE: "",
+});
+
+global.fetch = async (url) => {
+  const request = String(url);
+  if (request.endsWith("/user")) return Response.json({ login: "demo" });
+  if (request.includes("/events")) return Response.json([]);
+  if (request.endsWith("/repos/demo/site"))
+    return Response.json({
+      id: 1,
+      full_name: "demo/site",
+      private: false,
+      visibility: "public",
+    });
+  if (request.includes("/user/repos"))
+    return Response.json([
+      {
+        id: 1,
+        visibility: "public",
+        full_name: "demo/site",
+        private: false,
+        name: "site",
+        owner: { login: "demo" },
+      },
+    ]);
+  if (request.includes("/commits"))
+    return Response.json([
+      {
+        sha: "a".repeat(40),
+        html_url: "https://github.com/demo/site/commit/" + "a".repeat(40),
+        commit: {
+          message: "Browser test",
+          author: { date: "2026-10-01T10:00:00Z" },
+        },
+      },
+    ]);
+  if (request.includes("/api/token"))
+    return Response.json({ access_token: "mock", expires_in: 3600 });
+  if (request.includes("currently-playing"))
+    return new Response(null, { status: 204 });
+  if (request.includes("recently-played")) return Response.json({ items: [] });
+  throw Error("Unexpected request");
+};
+
+async function run() {
+  const app = require("../dist/app").default;
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const origin = "http://127.0.0.1:" + server.address().port;
+  let browser;
+  const violations = new Set();
+  async function checkLayout(page) {
+    assert.equal(
+      await page.evaluate(() => document.body.scrollWidth - innerWidth),
+      0,
+    );
+    assert.equal(await page.locator("head title").count(), 1);
+    assert.equal(
+      await page.locator('link[rel="canonical"]').getAttribute("href"),
+      "https://dudeldups.dev" + new URL(page.url()).pathname,
+    );
+    if (
+      process.env.AXE_CORE &&
+      [320, 1366].includes(page.viewportSize().width)
+    ) {
+      if (!(await page.evaluate(() => !!window.axe)))
+        await page.evaluate(require(process.env.AXE_CORE).source);
+      const failures = await page.evaluate(async () => {
+        const { violations } = await window.axe.run(document, {
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+          },
+        });
+        return violations.map(
+          (v) => v.id + " " + v.nodes.map((n) => n.target.join(" ")).join(", "),
+        );
+      });
+      for (const failure of failures) violations.add(failure);
+    }
+  }
+  try {
+    browser = await chromium.launch({ channel: "chrome" });
+    console.log("Chrome", browser.version());
+    for (const width of [1366, 1366, 1366, 375, 320, 768]) {
+      const page = await browser.newPage({
+        viewport: { width, height: 768 },
+        locale: "en-US",
+        reducedMotion: "reduce",
+      });
+      page.setDefaultTimeout(5000);
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text());
+      });
+      await page.route("**/*", (route) =>
+        route
+          .request()
+          .url()
+          .startsWith(origin + "/")
+          ? route.continue()
+          : route.fulfill({ contentType: "application/javascript", body: "" }),
+      );
+      await page.addInitScript(() => {
+        window.metrics = { cls: 0, blocking: 0 };
+        window.interactions = [];
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (entry.interactionId) window.interactions.push(entry.duration);
+          }
+        }).observe({ type: "event", buffered: true, durationThreshold: 16 });
+        for (const type of [
+          "largest-contentful-paint",
+          "layout-shift",
+          "longtask",
+        ]) {
+          new PerformanceObserver((list) => {
+            for (const e of list.getEntries()) {
+              if (type === "largest-contentful-paint")
+                metrics.lcp = e.startTime;
+              if (type === "layout-shift" && !e.hadRecentInput)
+                metrics.cls += e.value;
+              if (type === "longtask")
+                metrics.blocking += Math.max(0, e.duration - 50);
+            }
+          }).observe({ type, buffered: true });
+        }
+      });
+      await page.goto(origin);
+      await page.getByText("Browser test").waitFor();
+      await page.getByText("No recently played track available.").waitFor();
+      await page.waitForTimeout(1500);
+      console.log(
+        width,
+        await page.evaluate(() => ({
+          ...metrics,
+          fcp: performance.getEntriesByName("first-contentful-paint")[0]
+            ?.startTime,
+          ttfb: performance.getEntriesByType("navigation")[0].responseStart,
+          bytes: performance
+            .getEntriesByType("resource")
+            .reduce((n, r) => n + r.encodedBodySize, 0),
+          overflow: document.body.scrollWidth - innerWidth,
+        })),
+      );
+      await checkLayout(page);
+      assert.equal(await page.locator("select:visible").inputValue(), "en");
+      assert.equal(
+        await page.locator("#projects img[loading=lazy]").count(),
+        4,
+      );
+      assert.equal(
+        await page.evaluate(() => {
+          const ids = [...document.querySelectorAll("[id]")].map(
+            (node) => node.id,
+          );
+          return new Set(ids).size === ids.length;
+        }),
+        true,
+      );
+      if (width >= 1024) {
+        await page.locator('nav a[href="#projects"]').focus();
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(
+          () => location.hash === "#projects" && scrollY > 0,
+        );
+      }
+      for (const image of await page.locator("#projects img").all()) {
+        await image.scrollIntoViewIfNeeded();
+        await image.evaluate((img) => img.decode());
+      }
+      await page.locator("select:visible").selectOption("de");
+      await page.locator("html[lang=de]").waitFor();
+      await checkLayout(page);
+      await page.locator('footer a[href="/impressum"]').click();
+      await page
+        .getByRole("heading", { name: "Impressum", exact: true })
+        .waitFor();
+      await page.locator("h1:focus").waitFor();
+      await checkLayout(page);
+      await page.locator('footer a[href="/datenschutz"]').click();
+      await page
+        .getByRole("heading", { name: "Datenschutzerklärung", exact: true })
+        .waitFor();
+      console.log(
+        "max interaction (ms, threshold 16)",
+        await page.evaluate(() =>
+          window.interactions.length
+            ? Math.max(...window.interactions)
+            : "no sample",
+        ),
+      );
+      await page.reload();
+      await page.locator("html[lang=de]").waitFor();
+      await page.locator("main h1").waitFor();
+      await checkLayout(page);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    const visitor = await browser.newPage({
+      locale: "de-DE",
+      viewport: { width: 1024, height: 600 },
+    });
+    await visitor.route("**/*", (route) => {
+      const url = route.request().url();
+      if (!url.startsWith(origin + "/"))
+        return route.fulfill({
+          contentType: "application/javascript",
+          body: "",
+        });
+      if (url.endsWith("/api/github/latest-commit"))
+        return route.fulfill({
+          json: {
+            isPrivate: true,
+            repo: "Private Repo",
+            message: "",
+            sha: "",
+            url: null,
+            committedAt: "2026-10-01T10:00:00Z",
+            stale: true,
+          },
+        });
+      if (url.endsWith("/api/spotify/recent-track"))
+        return route.fulfill({
+          json: {
+            title: "Test audio",
+            artists: "Test",
+            url: "https://open.spotify.com/track/1",
+            observedAt: new Date().toISOString(),
+            isPlaying: false,
+            stale: true,
+          },
+        });
+      return route.continue();
+    });
+    await visitor.goto(origin + "/#updates");
+    await visitor.getByText("Letzter bekannter Stand").waitFor();
+    await visitor.getByText("Test audio").waitFor();
+    assert.equal(await visitor.locator("select:visible").inputValue(), "de");
+    assert.equal(
+      await visitor.locator('#updates a[href*="github.com"]').count(),
+      0,
+    );
+    await visitor.getByText(/Zuletzt bekannter Titel/).waitFor();
+    const time = visitor
+      .locator("article")
+      .filter({ hasText: "Test audio" })
+      .locator("time");
+    assert.ok(await time.getAttribute("datetime"));
+    assert.doesNotMatch(await time.innerText(), /Zuletzt bekannter Titel/);
+    await checkLayout(visitor);
+    await visitor.close();
+    assert.deepEqual([...violations], []);
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+}
+run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

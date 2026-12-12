@@ -1,16 +1,4 @@
-import { fetchJson } from "./fetchJson";
-
-type RecentSpotifyTrackResponse = {
-  status?: "empty";
-  title?: string;
-  artists?: string;
-  album?: string;
-  url?: string;
-  playedAt?: string;
-  observedAt?: string;
-  isPlaying?: boolean;
-  stale?: boolean;
-};
+import { fetchJson } from "./fetchJson.ts";
 
 export type RecentSpotifyTrack = {
   title: string;
@@ -19,17 +7,37 @@ export type RecentSpotifyTrack = {
   url: string;
   playedAt?: string;
   observedAt?: string;
-  isPlaying?: boolean;
-  stale?: boolean;
+  isPlaying: boolean;
+  stale: boolean;
 };
 
-function parseRecentSpotifyTrack(
-  payload: RecentSpotifyTrackResponse,
-): RecentSpotifyTrack {
+type ResponseData = Partial<RecentSpotifyTrack> & { status?: "empty" };
+
+function timestamp(value: unknown) {
+  return typeof value === "string" &&
+    Number.isFinite(Date.parse(value)) &&
+    Date.parse(value) <= Date.now() + 60_000
+    ? value
+    : undefined;
+}
+
+export function asLastKnown(track: RecentSpotifyTrack | null, now: number) {
+  if (!track?.observedAt || now - Date.parse(track.observedAt) >= 86_400_000)
+    return null;
+  return { ...track, isPlaying: false, stale: true };
+}
+
+export function parseRecentSpotifyTrack(
+  payload: ResponseData,
+): RecentSpotifyTrack | null {
+  if (payload?.status === "empty") return null;
   if (
-    typeof payload.title !== "string" ||
+    typeof payload?.title !== "string" ||
     typeof payload.artists !== "string" ||
-    typeof payload.url !== "string"
+    typeof payload.url !== "string" ||
+    !/^https:\/\/open\.spotify\.com\/track\/[a-z\d]+\/?(?:[?#].*)?$/i.test(
+      payload.url,
+    )
   ) {
     throw new Error("Spotify response format is invalid");
   }
@@ -37,22 +45,17 @@ function parseRecentSpotifyTrack(
   return {
     title: payload.title,
     artists: payload.artists,
-    album: payload.album,
+    album: typeof payload.album === "string" ? payload.album : undefined,
     url: payload.url,
-    playedAt: payload.playedAt,
-    observedAt: payload.observedAt,
-    isPlaying: payload.isPlaying,
-    stale: payload.stale,
+    playedAt: timestamp(payload.playedAt),
+    observedAt: timestamp(payload.observedAt),
+    isPlaying: payload.isPlaying === true && !payload.stale,
+    stale: payload.stale === true,
   };
 }
 
-export async function getRecentSpotifyTrack(
-  signal?: AbortSignal,
-): Promise<RecentSpotifyTrack | null> {
-  const payload = await fetchJson<RecentSpotifyTrackResponse>(
-    "/api/spotify/recent-track",
-    { signal },
+export async function getRecentSpotifyTrack(signal?: AbortSignal) {
+  return parseRecentSpotifyTrack(
+    await fetchJson<ResponseData>("/api/spotify/recent-track", { signal }),
   );
-
-  return payload.status === "empty" ? null : parseRecentSpotifyTrack(payload);
 }

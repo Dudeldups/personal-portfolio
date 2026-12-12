@@ -1,12 +1,12 @@
 import { create } from "zustand";
 
 type RefMap = {
-  [key: string]: React.RefObject<HTMLElement> | null;
+  [key: string]: React.RefObject<HTMLElement | null> | null;
 };
 
 type StoreState = {
   refs: RefMap;
-  setRef: (key: string, ref: React.RefObject<HTMLElement>) => void;
+  setRef: (key: string, ref: React.RefObject<HTMLElement | null> | null) => void;
 };
 
 export const useRefStore = create<StoreState>((set) => ({

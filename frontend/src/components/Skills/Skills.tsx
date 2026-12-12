@@ -8,7 +8,7 @@ const Skills = () => {
   const { t } = useTranslation();
   const sectionRef = useRef<HTMLElement | null>(null);
   const hasRevealedColors = useInView(sectionRef, {
-    amount: 1,
+    amount: 0.5,
     once: true,
   });
 

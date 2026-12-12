@@ -6,9 +6,8 @@ export function useStoreRef(key: string) {
   const setRef = useRefStore((state) => state.setRef);
 
   useEffect(() => {
-    if (ref.current) {
-      setRef(key, ref as React.RefObject<HTMLElement>);
-    }
+    setRef(key, ref);
+    return () => setRef(key, null);
   }, [key, setRef]);
 
   return ref;

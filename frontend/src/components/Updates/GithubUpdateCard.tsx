@@ -1,90 +1,80 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FiClock, FiGithub } from "react-icons/fi";
-import { getLatestGithubCommit } from "../../api/github";
+import { startPolling } from "./polling";
 import {
-  formatRelativeDate,
-  getErrorMessage,
-  initialState,
-  type AsyncState,
-  type GitHubCommit,
-} from "./utils";
+  getLatestGithubCommit,
+  type LatestGithubCommit,
+} from "../../api/github";
+import { formatRelativeDate, initialState, type AsyncState } from "./utils";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
 const GithubUpdateCard = () => {
   const { t, i18n } = useTranslation();
-  const [latestCommit, setLatestCommit] = useState<AsyncState<GitHubCommit>>(
-    () => initialState<GitHubCommit>(),
+  const [latestCommit, setLatestCommit] = useState<
+    AsyncState<LatestGithubCommit>
+  >(() => initialState<LatestGithubCommit>());
+
+  useEffect(
+    () =>
+      startPolling({
+        load: getLatestGithubCommit,
+        intervalMs: REFRESH_INTERVAL_MS,
+        followUpMs: 11_000,
+        isStale: (commit) => commit.stale,
+        onSuccess: (data) =>
+          setLatestCommit({ data, isLoading: false, error: null }),
+        onError: () =>
+          setLatestCommit({
+            data: null,
+            isLoading: false,
+            error: "request-failed",
+          }),
+        onHidden: () => setLatestCommit(initialState()),
+      }),
+    [],
   );
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadGitHubCommit() {
-      try {
-        const parsedCommit = await getLatestGithubCommit(controller.signal);
-
-        setLatestCommit({
-          data: parsedCommit,
-          isLoading: false,
-          error: null,
-        });
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-
-        setLatestCommit({
-          data: null,
-          isLoading: false,
-          error: "request-failed",
-        });
-      }
-    }
-
-    void loadGitHubCommit();
-    const refreshInterval = window.setInterval(() => {
-      void loadGitHubCommit();
-    }, REFRESH_INTERVAL_MS);
-
-    return () => {
-      window.clearInterval(refreshInterval);
-      controller.abort();
-    };
-  }, []);
-
   return (
-    <article className="flex h-full flex-col rounded-3xl border border-light/10 bg-dark/50 p-6 shadow-sm shadow-dark-light backdrop-blur-md">
+    <article className="flex h-full min-w-0 flex-col rounded-3xl border border-light/10 bg-dark/50 p-6 wrap-anywhere shadow-sm shadow-dark-light backdrop-blur-md">
       <div className="flex items-start gap-3">
         <div className="rounded-full border border-light/12 bg-light/10 p-3">
           <FiGithub className="size-5 text-accent" />
         </div>
         <div>
-          <p className="text-sm font-bold tracking-[0.2em] text-accent/80 uppercase">
+          <p className="text-sm font-bold tracking-[0.2em] text-accent uppercase">
             {t("updates.github.title")}
           </p>
           <h3 className="text-2xl">{t("updates.github.subtitle")}</h3>
         </div>
       </div>
 
-      <div className="mt-6 flex min-h-40 flex-1 flex-col">
+      <div role="status" className="mt-6 flex min-h-40 flex-1 flex-col">
+        {latestCommit.data?.stale && (
+          <p className="mb-3 text-sm">{t("updates.github.stale")}</p>
+        )}
         {latestCommit.isLoading ? (
           <p>{t("updates.loading")}</p>
         ) : latestCommit.data ? (
           <div className="flex flex-1 flex-col">
             {latestCommit.data.isPrivate ? (
               <>
-                <div className="mt-auto">
-                  <p className="text-sm font-bold text-light/70">
-                    {t("updates.github.privateRepo")}
-                  </p>
-                  <img
-                    src="/assets/images/alright_then_keep_your_secrets_meme.webp"
-                    alt={t("updates.github.privateRepoImageAlt")}
-                    className="mx-auto mt-5 w-full max-w-xs rounded-2xl border border-light/10"
-                  />
-                </div>
+                {!latestCommit.data.stale && (
+                  <div className="mt-auto">
+                    <p className="text-sm font-bold text-light/70">
+                      {t("updates.github.privateRepo")}
+                    </p>
+                    <img
+                      src="/assets/images/alright_then_keep_your_secrets_meme.webp"
+                      alt={t("updates.github.privateRepoImageAlt")}
+                      width={300}
+                      height={225}
+                      loading="lazy"
+                      className="mx-auto mt-5 w-full max-w-xs rounded-2xl border border-light/10"
+                    />
+                  </div>
+                )}
 
                 <footer className="pt-8">
                   <div className="flex items-center gap-2 text-sm text-light/70">
@@ -121,7 +111,7 @@ const GithubUpdateCard = () => {
                   </div>
 
                   <a
-                    href={latestCommit.data.url ?? "#"}
+                    href={latestCommit.data.url ?? undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-6 inline-flex text-sm font-bold text-primary underline decoration-transparent underline-offset-4 transition hover:decoration-primary"
@@ -133,7 +123,7 @@ const GithubUpdateCard = () => {
             )}
           </div>
         ) : (
-          <p>{getErrorMessage(t, latestCommit.error)}</p>
+          <p>{t("updates.errors.request-failed")}</p>
         )}
       </div>
     </article>

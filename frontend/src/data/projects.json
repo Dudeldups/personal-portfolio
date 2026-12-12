@@ -3,7 +3,7 @@
     "id": "bat",
     "title": "Big Ambitions Tools",
     "techs": ["NextJS", "TypeScript", "Tailwind CSS"],
-    "image": "big-ambitions-tools.png",
+    "image": "big-ambitions-tools.webp",
     "demoLink": "https://big-ambitions-tools.com",
     "githubLink": "https://github.com/Dudeldups/big-ambitions-tools"
   },
@@ -11,7 +11,7 @@
     "id": "application-tracker",
     "title": "Application Tracker",
     "techs": ["React", "TypeScript", "Node.js", "PostgreSQL"],
-    "image": "application-tracker.png",
+    "image": "application-tracker.webp",
     "demoLink": "https://applications.dudeldups.dev",
     "githubLink": "https://github.com/Dudeldups/application-tracker"
   },
@@ -19,7 +19,7 @@
     "id": "scoot",
     "title": "Scoot",
     "techs": ["React", "TypeScript", "Styled Components"],
-    "image": "scoot.png",
+    "image": "scoot.webp",
     "demoLink": "https://dudeldups.github.io/FM-scoot-website/",
     "githubLink": "https://github.com/Dudeldups/FM-scoot-website"
   },
@@ -27,7 +27,7 @@
     "id": "coffeeroasters",
     "title": "Coffeeroasters",
     "techs": ["React", "TypeScript", "Tailwind CSS"],
-    "image": "coffeeroasters.png",
+    "image": "coffeeroasters.webp",
     "demoLink": "https://coffeeroasters-9000.netlify.app/",
     "githubLink": "https://github.com/Dudeldups/FM-coffeeroasters"
   }

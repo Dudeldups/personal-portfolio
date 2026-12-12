@@ -18,13 +18,12 @@ const LanguageSwitcher = ({ className }: LanguageSwitcherProps) => {
       <select
         onChange={changeLanguage}
         name="language"
-        id="language-select"
-        value={i18n.language}
+        value={i18n.resolvedLanguage ?? "en"}
         aria-label={t("general.switcherLabel")}
         className="cursor-pointer bg-transparent"
       >
         {Object.entries(availableLanguages).map(([key, label]) => (
-          <option key={key} value={key} className="bg-white text-darkest">
+          <option lang={key} key={key} value={key} className="bg-white text-darkest">
             {label}
           </option>
         ))}

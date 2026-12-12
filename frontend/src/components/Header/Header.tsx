@@ -1,5 +1,5 @@
 import { Trans, useTranslation } from "react-i18next";
-import ButtonContainer from "./ButtonContainer";
+import ButtonContainer from "../ButtonContainer/ButtonContainer";
 import Navbar from "./Navbar";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useInView } from "motion/react";
@@ -23,7 +23,7 @@ const Header = () => {
         <div
           className={`mt-8 mb-12 text-center transition-transform lg:text-left ${isAboutInView ? "duration-700" : "delay-700 duration-1000 ease-in-out lg:-translate-y-20"}`}
         >
-          <h1 className="">
+          <h1>
             <Trans i18nKey="intro.title">
               <span
                 className={`inline-block transition-all duration-500 ${isAboutInView ? "delay-500" : "delay-200 ease-in lg:-translate-y-40 lg:scale-y-90 lg:opacity-0"}`}
@@ -57,7 +57,11 @@ const Header = () => {
             className={`transition-transform duration-300 max-lg:hidden ${isContactInView ? "translate-y-20" : "delay-300"}`}
           />
 
-          <ButtonContainer isContactInView={isContactInView} />
+          <ButtonContainer
+            compact
+            inactive={isContactInView}
+            className={`flex gap-6 transition-all duration-300 ${isContactInView ? "translate-y-40 opacity-0" : "delay-300"}`}
+          />
         </div>
       </div>
     </header>

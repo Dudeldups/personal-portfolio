@@ -1,6 +1,6 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { startSpotifyPolling } from '../src/components/Updates/spotifyPolling.ts';
+import { startPolling } from '../src/components/Updates/polling.ts';
 
 const originalWindow = globalThis.window;
 const originalDocument = globalThis.document;
@@ -32,7 +32,7 @@ function environment() {
 test('failure schedules retry and recovers without a manual reload', async () => {
   const env = environment(), updates = [];
   let calls = 0;
-  const stop = startSpotifyPolling({
+  const stop = startPolling({
     load: async () => { calls++; if (calls === 1) throw new Error('503'); return 'track'; },
     onSuccess: value => updates.push(value), onError: () => updates.push('error'),
   });
@@ -45,7 +45,7 @@ test('failure schedules retry and recovers without a manual reload', async () =>
 
 test('hiding aborts pending requests; showing deduplicates until the aborted request settles', async () => {
   const env = environment(), pending = [], updates = [];
-  const stop = startSpotifyPolling({
+  const stop = startPolling({
     load: signal => new Promise((resolve, reject) => pending.push({ signal, resolve, reject })),
     onSuccess: value => updates.push(value), onError: () => updates.push('error'),
   });
@@ -64,6 +64,29 @@ test('hiding aborts pending requests; showing deduplicates until the aborted req
 
 test('initially hidden tabs make no request until visible', async () => {
   const env = environment(); document.hidden = true; let calls = 0;
-  const stop = startSpotifyPolling({ load: async () => { calls++; return null; }, onSuccess: () => {}, onError: () => {} });
+  const stop = startPolling({ load: async () => { calls++; return null; }, onSuccess: () => {}, onError: () => {} });
   assert.equal(calls, 0); env.visible(true); await flush(); assert.equal(calls, 1); stop();
+});
+
+test("a stale GitHub response gets one early follow-up, then returns to normal polling", async () => {
+  const env = environment();
+  let calls = 0, hidden = 0;
+  const stop = startPolling({
+    load: async () => ++calls,
+    intervalMs: 60000,
+    followUpMs: 11000,
+    isStale: value => value !== 3,
+    onHidden: () => hidden++,
+    onSuccess() {}, onError() {},
+  });
+  await flush();
+  env.fire(11000); await flush();
+  env.fire(60000); await flush();
+  env.fire(60000); await flush();
+  env.fire(11000); await flush();
+  assert.equal(calls, 5);
+  env.visible(false);
+  assert.equal(hidden, 1);
+  assert.equal(env.timers.size, 0);
+  stop();
 });

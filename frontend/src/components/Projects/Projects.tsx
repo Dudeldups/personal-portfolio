@@ -49,8 +49,10 @@ const Projects = () => {
                 <picture className="mx-auto mt-8 block max-w-xl overflow-hidden rounded-2xl border border-white/10">
                   <img
                     src={`/assets/images/project-previews/${project.image}`}
-                    alt={`Preview of the ${project.title} website`}
-                    className="aspect-video w-full object-cover object-top transition-[object-position] duration-2500 ease-[cubic-bezier(0.4,0.005,0.6,0.995)] hover:object-bottom"
+                    alt={t("projects.previewAlt", { title: project.title })}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-video w-full object-cover object-top transition-[object-position] duration-2500 ease-[cubic-bezier(0.4,0.005,0.6,0.995)] motion-safe:hover:object-bottom"
                   />
                 </picture>
 
@@ -59,6 +61,7 @@ const Projects = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     href={project.demoLink}
+                    aria-label={`${t("projects.liveButton")} – ${project.title}`}
                     className="inline-flex min-w-35 items-center justify-center rounded-md border border-light/20 bg-light/92 px-5 py-2 text-sm font-bold text-darkest shadow-[0_8px_24px_rgba(0,0,0,0.14)] transition duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/90 hover:text-darkest focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
                   >
                     {t("projects.liveButton")}
@@ -67,6 +70,7 @@ const Projects = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     href={project.githubLink}
+                    aria-label={`${t("projects.githubButton")} – ${project.title}`}
                     className="inline-flex min-w-35 items-center justify-center rounded-md border border-light/16 bg-light/10 px-5 py-2 text-sm font-bold text-light shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-sm transition duration-200 ease-out hover:-translate-y-0.5 hover:border-light/28 hover:bg-light/16 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent"
                   >
                     {t("projects.githubButton")}

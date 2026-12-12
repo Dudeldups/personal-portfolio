@@ -4,6 +4,8 @@ import { RouterProvider } from 'react-router-dom'
 import './index.css'
 import { router } from './router.tsx'
 
+document.head.querySelectorAll('[data-initial]').forEach(tag => tag.remove())
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider router={router} />
