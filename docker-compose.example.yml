@@ -5,16 +5,30 @@ services:
     build:
       context: .
       dockerfile: ./backend/Dockerfile
+      args:
+        LEGAL_CONFIG_REV: ${LEGAL_CONFIG_REV:-1}
+      secrets:
+        - frontend_env
     container_name: your-portfolio
     restart: unless-stopped
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     env_file:
       - ./backend/.env
     environment:
+      ACTIVITY_STATE_DIR: /app/data
       SPOTIFY_LAST_KNOWN_FILE: /app/data/spotify-last-known.json
     volumes:
       - spotify-last-known:/app/data
+
+secrets:
+  frontend_env:
+    file: ./frontend/.env
 
 volumes:
   spotify-last-known:
