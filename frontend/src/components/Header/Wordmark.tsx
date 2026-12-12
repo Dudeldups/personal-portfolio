@@ -1,11 +1,16 @@
-// The crossbars follow the baseline and scale with the Oswald glyphs.
-function Crossbar() {
+// Keep the outline and crossbar together. Variable font weights differ
+// between renderers, so a separate overlay can miss the stem of the A.
+function Initial({ children }: { children: string }) {
   return (
-    <span className="crossbar" aria-hidden="true">
-      <svg viewBox="0 0 1000 1000">
-        <path d="M212.5 718.5H318L334 816.5H197Z" />
-      </svg>
-    </span>
+    <b className="initial">
+      <span aria-hidden="true">
+        <svg viewBox="0 0 1000 1000" fill="currentColor">
+          <path d="M20 1000L180 190H349L508 1000H365L265 380L166 1000Z" />
+          <path fill="var(--color-primary)" d="M211 718.5H320L336 816.5H195Z" />
+        </svg>
+      </span>
+      {children}
+    </b>
   );
 }
 
@@ -13,15 +18,13 @@ export default function Wordmark() {
   return (
     <span className="wordmark">
       <span>
-        <Crossbar />
-        <b>A</b>
+        <Initial>A</Initial>
         <b>r</b>
         <b>n</b>e
       </span>{" "}
       <span>
         <b>J</b>
-        <Crossbar />
-        <b>a</b>
+        <Initial>a</Initial>
         <b>c</b>
         <b>o</b>b
       </span>

@@ -203,20 +203,22 @@
 .wordmark > span:last-child b:nth-of-type(4) {
   letter-spacing: -0.044em;
 }
-.crossbar {
+.wordmark .initial {
+  -webkit-text-fill-color: transparent;
+}
+.wordmark .initial > span {
   position: relative;
   display: inline-block;
   width: 0;
   height: 0;
   vertical-align: baseline;
 }
-.crossbar svg {
+.wordmark .initial svg {
   position: absolute;
   left: 0;
   bottom: 0;
   width: 1em;
   height: 1em;
-  fill: var(--color-primary);
 }
 .hero h1 {
   font-size: 22.35cqw;
@@ -337,7 +339,8 @@
   .hero {
     position: sticky;
     top: 0;
-    height: 100svh;
+    /* Match the capped intro spacing so the projects anchor completes the transition. */
+    height: calc(100 * var(--unit));
     grid-column: 1/-1;
     pointer-events: none;
     --unit: min(1svh, 0.83rem);
@@ -408,6 +411,9 @@
     width: min(15.3rem, 30%);
     opacity: var(--nav);
     visibility: hidden;
+  }
+  .hero .sections:focus-within {
+    opacity: 1;
   }
   .sections a {
     display: flex;
