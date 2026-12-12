@@ -1,6 +1,13 @@
+import { rateLimitState } from "../../utils/activityState";
 import { SPOTIFY_CACHE_TTL_MS } from "../../utils/assertEnv";
 import { createSpotifyCache, type SpotifyCacheResult } from "./spotifyCache";
-import { loadSpotifySnapshot, saveSpotifySnapshot, isSpotifyTrackUrl, MAX_SNAPSHOT_AGE_MS, type SpotifySnapshot } from "./spotifySnapshot";
+import {
+  loadSpotifySnapshot,
+  saveSpotifySnapshot,
+  normalizeTrack,
+  MAX_SNAPSHOT_AGE_MS,
+  type SpotifySnapshot,
+} from "./spotifySnapshot";
 import {
   getSpotifyCurrentlyPlaying,
   getSpotifyRecentlyPlayed,
@@ -13,65 +20,57 @@ import type {
   SpotifyRecentTrackResponse,
 } from "./types";
 
-function mapSpotifyRecentTrack(
-  payload: SpotifyRecentTrackResponse,
+function mapTrack(
+  track: SpotifyCurrentlyPlayingResponse["item"],
+  isPlaying: boolean,
+  playedAt?: string,
 ): SpotifyRecentTrack | null {
-  const [item] = payload.items ?? [];
-  const track = item?.track;
-
-  if (
-    !track?.name ||
-    !isSpotifyTrackUrl(track.external_urls?.spotify) ||
-    !Array.isArray(track.artists)
-  ) {
-    return null;
-  }
-
-  return {
+  if (!track || !Array.isArray(track.artists)) return null;
+  const normalized = normalizeTrack({
     title: track.name,
     artists: track.artists
-      .map((artist) => artist.name)
-      .filter(Boolean)
+      .map((artist) => artist?.name)
+      .filter((name) => typeof name === "string" && name.trim())
       .join(", "),
+    url: track.external_urls?.spotify,
     album: track.album?.name,
-    url: track.external_urls.spotify,
-    playedAt: item?.played_at,
-    isPlaying: false,
+    playedAt,
+  });
+  if (!normalized) return null;
+  return {
+    title: normalized.title,
+    artists: normalized.artists,
+    url: normalized.url,
+    album: normalized.album,
+    playedAt: normalized.playedAt,
+    isPlaying,
   };
+}
+
+function mapSpotifyRecentTrack(payload: SpotifyRecentTrackResponse) {
+  if (!Array.isArray(payload?.items))
+    throw new SpotifyRequestError("recent track", 502);
+  const [item] = payload.items;
+  return mapTrack(item?.track, false, item?.played_at);
 }
 
 function mapSpotifyCurrentlyPlayingTrack(
   payload: SpotifyCurrentlyPlayingResponse | null,
-): SpotifyRecentTrack | null {
-  const track = payload?.item;
-
+) {
   if (
-    !payload?.is_playing ||
-    payload.currently_playing_type !== "track" ||
-    !track?.name ||
-    !isSpotifyTrackUrl(track.external_urls?.spotify) ||
-    !Array.isArray(track.artists)
-  ) {
+    payload?.is_playing !== true ||
+    payload.currently_playing_type !== "track"
+  )
     return null;
-  }
-
-  return {
-    title: track.name,
-    artists: track.artists
-      .map((artist) => artist.name)
-      .filter(Boolean)
-      .join(", "),
-    album: track.album?.name,
-    url: track.external_urls.spotify,
-    isPlaying: true,
-  };
+  return mapTrack(payload.item, true);
 }
 
 async function loadRecentTrack(): Promise<SpotifyRecentTrack | null> {
   const accessToken = await getAccessToken();
   const currentlyPlayingPayload = await getSpotifyCurrentlyPlaying(accessToken);
-  const currentlyPlayingTrack =
-    mapSpotifyCurrentlyPlayingTrack(currentlyPlayingPayload);
+  const currentlyPlayingTrack = mapSpotifyCurrentlyPlayingTrack(
+    currentlyPlayingPayload,
+  );
 
   if (currentlyPlayingTrack) {
     return currentlyPlayingTrack;
@@ -88,8 +87,8 @@ async function getAccessToken(): Promise<string> {
   if (token && token.expiresAt > Date.now()) return token.value;
   const result = await refreshSpotifyAccessToken();
   token = {
-    value: result.access_token!,
-    expiresAt: Date.now() + Math.max(0, (result.expires_in! - 60) * 1000),
+    value: result.access_token,
+    expiresAt: Date.now() + Math.max(0, (result.expires_in - 60) * 1000),
   };
   return token.value;
 }
@@ -101,28 +100,40 @@ let expiryTimer: NodeJS.Timeout | undefined;
 function scheduleSnapshotExpiry(snapshot: SpotifySnapshot) {
   if (!snapshotFile) return;
   if (expiryTimer) clearTimeout(expiryTimer);
-  expiryTimer = setTimeout(() => {
-    const existing = loadSpotifySnapshot(snapshotFile);
-    if (existing) scheduleSnapshotExpiry(existing);
-  },
-    Math.max(1, snapshot.fetchedAt + MAX_SNAPSHOT_AGE_MS - Date.now()));
+  expiryTimer = setTimeout(
+    () => {
+      const existing = loadSpotifySnapshot(snapshotFile);
+      if (existing) scheduleSnapshotExpiry(existing);
+    },
+    Math.max(1, snapshot.fetchedAt + MAX_SNAPSHOT_AGE_MS - Date.now()),
+  );
   expiryTimer.unref();
 }
 if (initialSnapshot) scheduleSnapshotExpiry(initialSnapshot);
 
 const recentTrackCache = createSpotifyCache({
   ttlMs: SPOTIFY_CACHE_TTL_MS,
+  rateLimit: rateLimitState("spotify.retry"),
   initialLastKnown: initialSnapshot,
   onSuccessfulTrack: (snapshot) => {
     saveSpotifySnapshot(snapshotFile, snapshot);
     scheduleSnapshotExpiry(snapshot);
   },
   load: async () => {
-    try {
-      return await loadRecentTrack();
-    } catch (error) {
-      if (error instanceof SpotifyRequestError && error.status === 401) token = null;
-      throw error;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await loadRecentTrack();
+      } catch (error) {
+        if (!(error instanceof SpotifyRequestError) || error.status !== 401)
+          throw error;
+        token = null;
+        if (
+          attempt ||
+          error.operation === "token refresh" ||
+          error.retryAfterMs
+        )
+          throw error;
+      }
     }
   },
 });

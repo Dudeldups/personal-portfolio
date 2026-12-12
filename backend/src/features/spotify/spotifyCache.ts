@@ -13,6 +13,7 @@ export type SpotifyCacheResult =
 
 type Options = {
   ttlMs: number;
+  rateLimit?: { until: number; save: (retryAt: number) => void };
   load: () => Promise<SpotifyRecentTrack | null>;
   refreshWaitMs?: number;
   initialLastKnown?: SpotifySnapshot | null;
@@ -21,6 +22,7 @@ type Options = {
 
 export function createSpotifyCache({
   ttlMs,
+  rateLimit,
   load,
   refreshWaitMs = DEFAULT_REFRESH_WAIT_MS,
   initialLastKnown = null,
@@ -31,7 +33,7 @@ export function createSpotifyCache({
   let entry: { value: SpotifyRecentTrack | null; fetchedAt: number } | null = null;
   let lastKnown: SpotifySnapshot | null = initialLastKnown;
   let inFlight: Promise<void> | null = null;
-  let nextAttempt = 0;
+  let nextAttempt = rateLimit?.until ?? 0;
   let failures = 0;
 
   function refresh(): Promise<void> | null {
@@ -76,6 +78,7 @@ export function createSpotifyCache({
           : Math.min(MAX_BACKOFF_MS, 60_000 * 2 ** Math.min(failures - 1, 5));
         const retryAfter = error instanceof SpotifyRequestError ? error.retryAfterMs : 0;
         nextAttempt = Date.now() + Math.max(backoff, retryAfter);
+        if (status === 429 || retryAfter > 0) rateLimit?.save(nextAttempt);
         const kind = status === 429
           ? "rate limited"
           : auth

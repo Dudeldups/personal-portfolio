@@ -12,7 +12,7 @@ const MAX_SNAPSHOT_BYTES = 16_384;
 export const MAX_SNAPSHOT_AGE_MS = 24 * 60 * 60_000;
 
 function validText(value: unknown, maxLength = 500): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= maxLength;
+  return typeof value === "string" && value.length <= maxLength && value.trim().length > 0;
 }
 
 function validDate(value: unknown): value is string {
@@ -33,7 +33,7 @@ export function isSpotifyTrackUrl(value: unknown): value is string {
   }
 }
 
-function normalizeTrack(value: unknown): SpotifyRecentTrack | null {
+export function normalizeTrack(value: unknown): SpotifyRecentTrack | null {
   if (!value || typeof value !== "object") return null;
   const track = value as Record<string, unknown>;
 
@@ -43,10 +43,11 @@ function normalizeTrack(value: unknown): SpotifyRecentTrack | null {
 
   if (!isSpotifyTrackUrl(track.url)) return null;
 
+  const url = new URL(track.url);
   return {
     title: track.title,
     artists: track.artists,
-    url: track.url,
+    url: url.origin + url.pathname,
     ...(validText(track.album) ? { album: track.album } : {}),
     ...(validDate(track.playedAt) ? { playedAt: track.playedAt } : {}),
     ...(validDate(track.observedAt) ? { observedAt: track.observedAt } : {}),
@@ -79,7 +80,7 @@ export function loadSpotifySnapshot(filename: string | undefined): SpotifySnapsh
       try { unlinkSync(filename); } catch { console.warn("Expired Spotify snapshot could not be removed"); }
       return null;
     }
-    return { track, fetchedAt: snapshot.fetchedAt };
+    return { track: { ...track, observedAt: new Date(snapshot.fetchedAt).toISOString() }, fetchedAt: snapshot.fetchedAt };
   } catch (error) {
     if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return null;
     console.warn("Spotify last-known snapshot invalid or unreadable; ignoring it");
@@ -101,11 +102,13 @@ export function saveSpotifySnapshot(
     }
     mkdirSync(dirname(filename), { recursive: true, mode: 0o700 });
     // Atomic replacement avoids partially written JSON across process restarts.
-    writeFileSync(tempFile, JSON.stringify({
+    const content = JSON.stringify({
       version: 1,
       fetchedAt: snapshot.fetchedAt,
       track: safeTrack,
-    }), { encoding: "utf8", mode: 0o600, flag: "wx" });
+    });
+    if (Buffer.byteLength(content) > MAX_SNAPSHOT_BYTES) throw new Error("snapshot too large");
+    writeFileSync(tempFile, content, { encoding: "utf8", mode: 0o600, flag: "wx" });
     renameSync(tempFile, filename);
   } catch {
     console.warn("Spotify last-known snapshot could not be saved");

@@ -17,8 +17,8 @@ function parsePort(value: string | undefined): number {
 
   const port = Number(value);
 
-  if (!Number.isInteger(port) || port <= 0) {
-    throw new Error("PORT must be a positive integer");
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error("PORT must be between 1 and 65535");
   }
 
   return port;
@@ -35,8 +35,12 @@ function parsePositiveInteger(
 
   const parsedValue = Number(value);
 
-  if (!Number.isInteger(parsedValue) || parsedValue <= 0) {
-    throw new Error(`${name} must be a positive integer`);
+  if (
+    !Number.isSafeInteger(parsedValue) ||
+    parsedValue <= 0 ||
+    parsedValue > 86_400_000
+  ) {
+    throw new Error(`${name} must be between 1 and 86400000 ms`);
   }
 
   return parsedValue;
@@ -59,4 +63,9 @@ export const SPOTIFY_CLIENT_SECRET = assertEnv("SPOTIFY_CLIENT_SECRET");
 export const SPOTIFY_REDIRECT_URI =
   process.env.SPOTIFY_REDIRECT_URI?.trim() ||
   `http://127.0.0.1:${PORT}/api/spotify/callback`;
-export const SPOTIFY_REFRESH_TOKEN = assertEnv("SPOTIFY_REFRESH_TOKEN");
+export const SPOTIFY_SETUP =
+  process.env.NODE_ENV !== "production" &&
+  process.env.SPOTIFY_LOCAL_SETUP === "true";
+export const SPOTIFY_REFRESH_TOKEN = SPOTIFY_SETUP
+  ? process.env.SPOTIFY_REFRESH_TOKEN?.trim()
+  : assertEnv("SPOTIFY_REFRESH_TOKEN");

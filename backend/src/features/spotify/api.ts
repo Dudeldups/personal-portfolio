@@ -1,9 +1,9 @@
 import {
   SPOTIFY_CLIENT_ID,
   SPOTIFY_CLIENT_SECRET,
-  SPOTIFY_REFRESH_TOKEN,
   SPOTIFY_REDIRECT_URI,
 } from "../../utils/assertEnv";
+import { refreshToken, replaceRefreshToken } from "./refreshToken";
 import type {
   SpotifyCurrentlyPlayingResponse,
   SpotifyRecentTrackResponse,
@@ -13,18 +13,28 @@ import type {
 const SPOTIFY_ACCOUNTS_BASE_URL = "https://accounts.spotify.com";
 const SPOTIFY_API_BASE_URL = "https://api.spotify.com/v1";
 export class SpotifyRequestError extends Error {
-  constructor(public readonly operation: string, public readonly status: number, public readonly retryAfterMs = 0) {
+  constructor(
+    public readonly operation: string,
+    public readonly status: number,
+    public readonly retryAfterMs = 0,
+  ) {
     super(`Spotify ${operation} failed with HTTP ${status}`);
   }
 }
 
 function checkResponse(response: Response, operation: string): void {
   if (!response.ok) {
+    void response.body?.cancel().catch(() => {});
     const raw = response.headers.get("retry-after");
     const parsed = raw && /^\d+$/.test(raw.trim()) ? Number(raw) : 0;
-    const seconds = Number.isFinite(parsed) && parsed <= 8_000_000_000 ? parsed : 0;
+    const seconds =
+      Number.isFinite(parsed) && parsed <= 8_000_000_000 ? parsed : 0;
     const dateDelay = raw && !seconds ? Date.parse(raw) - Date.now() : 0;
-    throw new SpotifyRequestError(operation, response.status, Math.max(0, seconds * 1000 || dateDelay || 0));
+    throw new SpotifyRequestError(
+      operation,
+      response.status,
+      Math.max(0, seconds * 1000 || dateDelay || 0),
+    );
   }
 }
 
@@ -38,8 +48,9 @@ function createSpotifyBasicAuthHeader(): string {
   return `Basic ${Buffer.from(credentials).toString("base64")}`;
 }
 
-export function getSpotifyAuthorizeUrl(): string {
+export function getSpotifyAuthorizeUrl(state: string): string {
   const params = new URLSearchParams({
+    state,
     client_id: SPOTIFY_CLIENT_ID,
     response_type: "code",
     redirect_uri: SPOTIFY_REDIRECT_URI,
@@ -53,6 +64,7 @@ export async function exchangeSpotifyCodeForTokens(
   code: string,
 ): Promise<SpotifyTokenResponse> {
   const response = await fetch(`${SPOTIFY_ACCOUNTS_BASE_URL}/api/token`, {
+    redirect: "error",
     signal: AbortSignal.timeout(5000),
     method: "POST",
     headers: {
@@ -70,8 +82,10 @@ export async function exchangeSpotifyCodeForTokens(
   return (await response.json()) as SpotifyTokenResponse;
 }
 
-export async function refreshSpotifyAccessToken(): Promise<SpotifyTokenResponse> {
+export async function refreshSpotifyAccessToken() {
+  if (!refreshToken) throw new SpotifyRequestError("token refresh", 401);
   const response = await fetch(`${SPOTIFY_ACCOUNTS_BASE_URL}/api/token`, {
+    redirect: "error",
     signal: AbortSignal.timeout(5000),
     method: "POST",
     headers: {
@@ -80,17 +94,38 @@ export async function refreshSpotifyAccessToken(): Promise<SpotifyTokenResponse>
     },
     body: new URLSearchParams({
       grant_type: "refresh_token",
-      refresh_token: SPOTIFY_REFRESH_TOKEN,
+      refresh_token: refreshToken,
     }),
   });
 
+  if (response.status === 400) {
+    const failure = await response.json().catch(() => null);
+    if (failure?.error === "invalid_grant") {
+      replaceRefreshToken(undefined);
+      console.warn(
+        "Spotify authorization expired or revoked, reauthorize locally",
+      );
+    }
+  }
   checkResponse(response, "token refresh");
   const payload = (await response.json()) as SpotifyTokenResponse;
-  if (!payload.access_token || !payload.expires_in) {
+  if (
+    typeof payload?.access_token !== "string" ||
+    !payload.access_token ||
+    typeof payload.expires_in !== "number" ||
+    !Number.isSafeInteger(payload.expires_in) ||
+    payload.expires_in <= 0 ||
+    payload.expires_in > 86400
+  ) {
     throw new SpotifyRequestError("token refresh", 401);
   }
-  return payload;
-
+  if (
+    typeof payload.refresh_token === "string" &&
+    payload.refresh_token.trim() &&
+    payload.refresh_token.length <= 8192
+  )
+    replaceRefreshToken(payload.refresh_token);
+  return { access_token: payload.access_token, expires_in: payload.expires_in };
 }
 
 export async function getSpotifyRecentlyPlayed(
@@ -99,6 +134,7 @@ export async function getSpotifyRecentlyPlayed(
   const response = await fetch(
     `${SPOTIFY_API_BASE_URL}/me/player/recently-played?limit=1`,
     {
+      redirect: "error",
       signal: AbortSignal.timeout(5000),
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -116,6 +152,7 @@ export async function getSpotifyCurrentlyPlaying(
   const response = await fetch(
     `${SPOTIFY_API_BASE_URL}/me/player/currently-playing`,
     {
+      redirect: "error",
       signal: AbortSignal.timeout(5000),
       headers: {
         Authorization: `Bearer ${accessToken}`,

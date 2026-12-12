@@ -1,3 +1,4 @@
+process.env.ACTIVITY_STATE_DIR = "";
 const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
@@ -185,4 +186,16 @@ test('failed writes do not overwrite a previously valid snapshot', () => {
   try { saveSpotifySnapshot(filename, { track: { ...track, url: 'https://invalid.example/track/1' }, fetchedAt: Date.now() }); }
   finally { console.warn = warn; }
   assert.equal(readFileSync(filename, 'utf8'), before);
+});
+
+test('snapshot fallback strips link parameters and never extends observation past fetchedAt', () => {
+  const filename = file();
+  const fetchedAt = Date.now() - 600000;
+  saveSpotifySnapshot(filename, { fetchedAt, track: {
+    ...track, url: track.url + '?si=tracking#private', observedAt: new Date().toISOString(),
+  } });
+  assert.doesNotMatch(readFileSync(filename, 'utf8'), /tracking|private/);
+  const loaded = loadSpotifySnapshot(filename);
+  assert.equal(loaded.track.url, track.url);
+  assert.equal(Date.parse(loaded.track.observedAt), fetchedAt);
 });

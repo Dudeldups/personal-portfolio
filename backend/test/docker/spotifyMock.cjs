@@ -11,7 +11,12 @@ global.fetch = async (input, options) => {
   if (url.includes('api.github.com')) return Response.json({ message: 'mocked' }, { status: 503 });
   if (!url.includes('spotify.com')) throw new Error('Unexpected network request blocked');
   const config = get(); config.calls++; put(config);
-  if (url.includes('/api/token')) return Response.json({ access_token: 'test', expires_in: 3600 });
+  if (url.includes('/api/token')) {
+    if (config.rotated && options.body.get('refresh_token') !== 'replacement') return Response.json({error:'invalid_grant'}, {status:400});
+    config.rotated = true;
+    put(config);
+    return Response.json({ access_token: 'test', expires_in: 3600, refresh_token: 'replacement' });
+  }
   if (config.mode === '503') return Response.json({}, { status: 503 });
   if (config.mode === '429') return Response.json({}, { status: 429, headers: { 'Retry-After': '90' } });
   if (url.includes('currently-playing')) return new Response(null, { status: 204 });

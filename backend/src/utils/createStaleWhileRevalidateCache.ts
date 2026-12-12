@@ -1,92 +1,71 @@
-type CacheEntry<T> = {
-  value: T;
-  expiresAt: number;
+type Options<T> = {
+  ttlMs: number;
+  rateLimit?: { until: number; save: (retryAt: number) => void };
+  staleMs: number;
+  load: () => Promise<T>;
+  now?: () => number;
 };
 
-type StaleWhileRevalidateCacheOptions<T> = {
-  debugLabel: string;
-  ttlMs: number;
-  load: () => Promise<T>;
-};
+export class RefreshError extends Error {
+  constructor(public readonly retryAfterMs = 0) {
+    super("Upstream refresh failed");
+  }
+}
 
 export function createStaleWhileRevalidateCache<T>({
-  debugLabel,
   ttlMs,
+  rateLimit,
+  staleMs,
   load,
-}: StaleWhileRevalidateCacheOptions<T>) {
-  let cache: CacheEntry<T> | null = null;
-  let inFlight: Promise<T> | null = null;
-  let refreshTimer: NodeJS.Timeout | null = null;
+  now = () => Date.now(),
+}: Options<T>) {
+  let entry: { value: T; expiresAt: number } | undefined;
+  let inFlight: Promise<T> | undefined;
+  let retryAt = rateLimit?.until ?? 0;
+  let failures = 0;
 
-  function writeCache(value: T): T {
-    cache = {
-      value,
-      expiresAt: Date.now() + ttlMs,
-    };
-
-    return value;
-  }
-
-  function refresh(): Promise<T> {
-    if (inFlight) {
-      return inFlight;
-    }
-
-    inFlight = load()
-      .then(writeCache)
+  function refresh() {
+    inFlight = Promise.resolve()
+      .then(load)
+      .then((value) => {
+        entry = { value, expiresAt: now() + ttlMs };
+        failures = 0;
+        retryAt = 0;
+        return value;
+      })
+      .catch((error: unknown) => {
+        const backoff = Math.min(
+          300_000,
+          30_000 * 2 ** Math.min(failures++, 4),
+        );
+        const retryAfter =
+          error instanceof RefreshError ? error.retryAfterMs : 0;
+        retryAt = now() + Math.max(backoff, retryAfter);
+        if (retryAfter > 0) rateLimit?.save(retryAt);
+        console.warn("GitHub refresh failed, retry after", retryAt);
+        throw new RefreshError();
+      })
       .finally(() => {
-        inFlight = null;
+        inFlight = undefined;
       });
-
     return inFlight;
   }
 
-  function refreshInBackground(): void {
-    void refresh().catch((error) => {
-      console.error(`Failed to refresh ${debugLabel} in background`, error);
-    });
-  }
-
-  async function get(): Promise<T> {
-    const now = Date.now();
-
-    if (cache) {
-      if (cache.expiresAt > now) {
-        return cache.value;
-      }
-
-      refreshInBackground();
-      return cache.value;
+  async function get() {
+    const time = now();
+    if (entry && time < entry.expiresAt)
+      return { value: entry.value, stale: false };
+    if (entry && time < entry.expiresAt + staleMs) {
+      if (!inFlight && time >= retryAt)
+        void refresh().catch(() => {
+          // The shared refresh already recorded the failure and cooldown.
+        });
+      return { value: entry.value, stale: true };
     }
-
-    if (inFlight) {
-      return inFlight;
-    }
-
-    return refresh();
+    entry = undefined;
+    if (time < retryAt) throw new RefreshError(retryAt - time);
+    return { value: await (inFlight ?? refresh()), stale: false };
   }
 
-  function warm(): void {
-    void get().catch((error) => {
-      console.error(`Failed to warm ${debugLabel} on startup`, error);
-    });
-  }
-
-  function startAutoRefresh(intervalMs = ttlMs): void {
-    if (refreshTimer) {
-      return;
-    }
-
-    refreshTimer = setInterval(() => {
-      refreshInBackground();
-    }, intervalMs);
-
-    refreshTimer.unref?.();
-  }
-
-  return {
-    get,
-    warm,
-    startAutoRefresh,
-  };
+  return { get };
 }

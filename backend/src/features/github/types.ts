@@ -3,35 +3,20 @@ export type GitHubUserResponse = {
 };
 
 export type GitHubRepo = {
+  id?: number;
+  visibility?: string;
   full_name?: string;
   private?: boolean;
-  owner?: {
-    login?: string;
-  };
-  name?: string;
-};
-
-export type GitHubEventCommit = {
-  sha?: string;
-  message?: string;
 };
 
 export type GitHubPushEvent = {
   type?: string;
-  public?: boolean;
-  created_at?: string;
-  repo?: {
-    name?: string;
-  };
-  payload?: {
-    head?: string;
-    commits?: GitHubEventCommit[];
-  };
+  repo?: { name?: string; id?: number };
+  payload?: { head?: string };
 };
 
 export type GitHubRepoCommit = {
   sha?: string;
-  html_url?: string;
   commit?: {
     message?: string;
     author?: {

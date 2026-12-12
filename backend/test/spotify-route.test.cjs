@@ -1,6 +1,8 @@
+process.env.ACTIVITY_STATE_DIR = "";
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 process.env.GITHUB_ACCESS_TOKEN = 'test';
+process.env.SPOTIFY_LAST_KNOWN_FILE = '';
 process.env.SPOTIFY_CLIENT_ID = 'test';
 process.env.SPOTIFY_CLIENT_SECRET = 'test';
 process.env.SPOTIFY_REFRESH_TOKEN = 'test';

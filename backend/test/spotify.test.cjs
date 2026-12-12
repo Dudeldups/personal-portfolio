@@ -1,3 +1,4 @@
+process.env.ACTIVITY_STATE_DIR = "";
 const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 process.env.GITHUB_ACCESS_TOKEN = 'test';
