@@ -5,7 +5,7 @@ export const en = {
       reload: "Reload",
       welcome: "Welcome to my website",
       switcherLabel: "Select language",
-      scrollToTop: "Scroll to top",
+      scrollToTop: "Back to top",
       emailLabel: "Email",
     },
     nav: {
@@ -16,18 +16,18 @@ export const en = {
       contact: "Contact",
     },
     intro: {
-      title: "<0>Hi, I'm</0><1/><2>Arne Jacob</2><3>!</3>",
       job: "Full Stack Developer",
       desc: "I build cool stuff for the web.<1/>Accessible, performant and user-focused.",
       button: "Contact me",
     },
     about: {
       title: "About me",
-      desc: "Hey, my name is Arne, and I'm a Full Stack Developer. JavaScript games got me into coding, and what started as a fun challenge kicked off my journey into web development. I focus on creating user-friendly interfaces and bringing seamless functionality to everything I put my hands on.",
+      lead: "<em>JavaScript games</em> got me into coding.",
+      desc: "What started as a fun challenge kicked off my journey into web development. I focus on creating user-friendly interfaces and bringing seamless functionality to everything I put my hands on.",
       desc2:
         "I believe in writing clean, maintainable code and building applications that not only work well but also feel intuitive to use.",
       desc3:
-        "In my free time, I love working on my own projects or exploring nature with my dog Elmo - especially while hiking.",
+        "In my free time, I love working on my own projects or exploring nature with my dog Elmo – especially while hiking.",
       button: "Contact me",
     },
     skills: {
@@ -35,10 +35,13 @@ export const en = {
       desc: "I work with a broad range of modern web technologies, from frontend and backend development to databases, Docker, deployment workflows, and CI/CD.",
     },
     projects: {
+      open: "Open full preview of {{title}}",
+      close: "Close",
+      zoom: "Zoom image",
       previewAlt: "Preview of {{title}}",
       title: "Projects",
       desc: "Here are some of the projects I've worked on. You can visit the live demo or view the repository on GitHub.",
-      liveButton: "Preview",
+      liveButton: "Live demo",
       githubButton: "Repository",
       bat: {
         title: "Big Ambitions Tools",

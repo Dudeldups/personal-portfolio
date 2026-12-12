@@ -2,70 +2,53 @@ import { Trans, useTranslation } from "react-i18next";
 import ButtonContainer from "../ButtonContainer/ButtonContainer";
 import Navbar from "./Navbar";
 import LanguageSwitcher from "./LanguageSwitcher";
-import { useInView } from "motion/react";
-import { useRefStore } from "../../stores/refStore";
+import Wordmark from "./Wordmark";
+import { useHeroScroll } from "./useHeroScroll";
 
-const Header = () => {
+export default function Header() {
   const { t } = useTranslation();
-  const aboutRef = useRefStore((state) => state.refs["about"]);
-  const contactRef = useRefStore((state) => state.refs["contact"]);
-
-  const isAboutInView = useInView(aboutRef ?? { current: null });
-  const isContactInView = useInView(contactRef ?? { current: null }, {
-    amount: 0.75,
-  });
-
+  const { header, active } = useHeroScroll();
   return (
-    <header className={`top-0 w-full shrink-[1.25] px-page lg:sticky`}>
-      <div className="flex w-full flex-col items-center py-6 lg:min-h-screen lg:items-start lg:pb-14">
-        <LanguageSwitcher className="self-end lg:hidden" />
-
-        <div
-          className={`mt-8 mb-12 text-center transition-transform lg:text-left ${isAboutInView ? "duration-700" : "delay-700 duration-1000 ease-in-out lg:-translate-y-20"}`}
-        >
-          <h1>
-            <Trans i18nKey="intro.title">
-              <span
-                className={`inline-block transition-all duration-500 ${isAboutInView ? "delay-500" : "delay-200 ease-in lg:-translate-y-40 lg:scale-y-90 lg:opacity-0"}`}
-              >
-                0
-              </span>
-              <br />
-              <span className="underline decoration-primary">2</span>
-              <span
-                className={`inline-block transition-all duration-500 ${isAboutInView ? "opacity-100 delay-700" : "delay-100 lg:scale-90 lg:opacity-0"}`}
-              >
-                3
-              </span>
-            </Trans>
-          </h1>
-
-          <h2 className="mt-8 text-2xl font-bold text-white sm:text-3xl md:mt-7 lg:text-4xl">
-            {t("intro.job")}
-          </h2>
-          <p className="mt-6 text-lg max-lg:max-w-md sm:text-xl md:mt-8">
-            <Trans i18nKey="intro.desc">
-              0 <br />2
-            </Trans>
-          </p>
-        </div>
-
-        <Navbar />
-
-        <div className="mt-auto flex flex-col gap-7 lg:w-full">
-          <LanguageSwitcher
-            className={`transition-transform duration-300 max-lg:hidden ${isContactInView ? "translate-y-20" : "delay-300"}`}
-          />
-
-          <ButtonContainer
-            compact
-            inactive={isContactInView}
-            className={`flex gap-6 transition-all duration-300 ${isContactInView ? "translate-y-40 opacity-0" : "delay-300"}`}
-          />
-        </div>
+    <header className="hero" ref={header}>
+      <div className="topline">
+        <a href="#top">dudeldups.dev</a>
+        <LanguageSwitcher />
       </div>
+      <h1 aria-label="Arne Jacob">
+        <Wordmark />
+      </h1>
+      <p className="role" lang="en">
+        {t("intro.job")}
+      </p>
+      <p className="summary">
+        <Trans i18nKey="intro.desc">
+          0<br />2
+        </Trans>
+      </p>
+      <ButtonContainer compact />
+      <a className="scroll-cue" href="#projects" aria-label={t("nav.projects")}>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 44 44"
+          fill="none"
+          stroke="currentColor"
+        >
+          <circle
+            cx="22"
+            cy="22"
+            r="21"
+            strokeOpacity=".72"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M22 13.5v17m-7-7 7 7 7-7"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </a>
+      <Navbar active={active} />
     </header>
   );
-};
-
-export default Header;
+}

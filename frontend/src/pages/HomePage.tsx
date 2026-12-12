@@ -18,20 +18,16 @@ const HomePage = () => {
         description={t("metadata.home.description")}
         path="/"
       />
-      <div className="mx-auto flex min-h-screen max-w-page flex-col items-start justify-center lg:flex-row">
+      <div className="portfolio shell" id="top">
         <Header />
-
-        <div className="w-full">
-          <main>
-            <Intro />
-            <Skills />
-            <Projects />
-            <Updates />
-            <Contact />
-          </main>
-
+        <main className="stream">
+          <Projects />
+          <Intro />
+          <Skills />
+          <Updates />
+          <Contact />
           <Footer />
-        </div>
+        </main>
       </div>
     </>
   );

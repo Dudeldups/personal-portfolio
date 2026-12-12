@@ -1,88 +1,116 @@
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FiMaximize, FiX } from "react-icons/fi";
 import projects from "../../data/projects.json";
 import { useStoreRef } from "../../hooks/useStoreRef";
 
-const Projects = () => {
+const number = (n: number) => String(n).padStart(2, "0");
+const preview = (image: string) => "/assets/images/project-previews/" + image;
+
+function Preview({ title, image }: { title: string; image: string }) {
   const { t } = useTranslation();
-  const projectsRef = useStoreRef("projects");
-
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [zoom, setZoom] = useState(false);
+  const alt = t("projects.previewAlt", { title });
   return (
-    <section ref={projectsRef} id="projects" className="section px-page">
-      <div className="mx-auto w-full max-w-page">
-        <hgroup className="mx-auto text-center max-lg:max-w-100 lg:text-left">
-          <h2>{t("projects.title")}</h2>
-          <p>{t("projects.desc")}</p>
-        </hgroup>
+    <>
+      <button
+        className="preview"
+        aria-label={t("projects.open", { title })}
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <img src={preview(image)} alt={alt} loading="lazy" decoding="async" />
+        <span>
+          <FiMaximize aria-hidden="true" />
+        </span>
+      </button>
+      <dialog
+        ref={dialog}
+        aria-label={alt}
+        onClose={() => {
+          setZoom(false);
+          dialog.current?.querySelector(".viewport")?.scrollTo(0, 0);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+      >
+        <div className="viewer">
+          <header>
+            <strong>{title}</strong>
+            <button onClick={() => dialog.current?.close()}>
+              {t("projects.close")} <FiX aria-hidden="true" />
+            </button>
+          </header>
+          <div className="viewport">
+            <button
+              className="zoom"
+              aria-pressed={zoom}
+              aria-label={t("projects.zoom")}
+              onClick={() => setZoom(!zoom)}
+            >
+              <img src={preview(image)} alt={alt} loading="lazy" />
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
 
-        <ul className="mt-12 grid justify-items-center gap-8">
-          {projects.map((project) => {
-            const titleString = `projects.${project.id}.title`;
-            const descString = `projects.${project.id}.desc`;
-
-            return (
-              <li
-                key={project.id}
-                className="max-w-2xl rounded-3xl border border-light/10 bg-dark/50 p-4 shadow-sm shadow-dark-light backdrop-blur-md sm:p-6"
-              >
-                <div className="flex flex-col items-center gap-7 lg:items-start">
-                  <hgroup className="text-center max-lg:max-w-md lg:text-left">
-                    <h3 className="mb-5 text-2xl underline decoration-accent underline-offset-4">
-                      {t(titleString)}
-                    </h3>
-                    <p>{t(descString)}</p>
-                  </hgroup>
-
-                  <div className="flex flex-wrap justify-center gap-4">
-                    {project.techs.map((tech) => (
-                      <div
-                        key={project.id + tech}
-                        className="rounded-full border border-light/12 bg-light px-3 py-0.5 backdrop-blur-sm"
-                      >
-                        <span className="text-sm font-bold text-nowrap text-darkest">
-                          {tech}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <picture className="mx-auto mt-8 block max-w-xl overflow-hidden rounded-2xl border border-white/10">
-                  <img
-                    src={`/assets/images/project-previews/${project.image}`}
-                    alt={t("projects.previewAlt", { title: project.title })}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-video w-full object-cover object-top transition-[object-position] duration-2500 ease-[cubic-bezier(0.4,0.005,0.6,0.995)] motion-safe:hover:object-bottom"
-                  />
-                </picture>
-
-                <div className="mt-8 flex flex-wrap justify-center gap-4">
-                  <a
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href={project.demoLink}
-                    aria-label={`${t("projects.liveButton")} – ${project.title}`}
-                    className="inline-flex min-w-35 items-center justify-center rounded-md border border-light/20 bg-light/92 px-5 py-2 text-sm font-bold text-darkest shadow-[0_8px_24px_rgba(0,0,0,0.14)] transition duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/90 hover:text-darkest focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
-                  >
-                    {t("projects.liveButton")}
-                  </a>
-                  <a
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href={project.githubLink}
-                    aria-label={`${t("projects.githubButton")} – ${project.title}`}
-                    className="inline-flex min-w-35 items-center justify-center rounded-md border border-light/16 bg-light/10 px-5 py-2 text-sm font-bold text-light shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-sm transition duration-200 ease-out hover:-translate-y-0.5 hover:border-light/28 hover:bg-light/16 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent"
-                  >
-                    {t("projects.githubButton")}
-                  </a>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+export default function Projects() {
+  const { t } = useTranslation();
+  const ref = useStoreRef("projects");
+  return (
+    <section id="projects" ref={ref}>
+      <h2 className="index-title">
+        {t("projects.title")}
+        <span aria-hidden="true">/ &nbsp; {number(projects.length)}</span>
+      </h2>
+      <ol className="index">
+        {projects.map(({ id, title, image }, i) => (
+          <li key={id}>
+            <a href={"#" + id}>
+              <small aria-hidden="true">{number(i + 1)}</small>
+              <img alt="" src={preview(image)} />
+              {title}
+              <span aria-hidden="true">↓</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      {projects.map(({ id, title, image, techs, demoLink, githubLink }, i) => (
+        <article className="project" key={id} id={id} tabIndex={-1}>
+          <header>
+            <h3>{title}</h3>
+            <small aria-hidden="true">
+              <span>{number(i + 1)}</span> / {number(projects.length)}
+            </small>
+          </header>
+          <p className="techs">{techs.join("  ·  ")}</p>
+          <Preview title={title} image={image} />
+          <p className="description">{t(`projects.${id}.desc`)}</p>
+          <div className="actions">
+            <a
+              href={demoLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("projects.liveButton") + " – " + title}
+            >
+              {t("projects.liveButton")} <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href={githubLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("projects.githubButton") + " – " + title}
+            >
+              {t("projects.githubButton")} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </article>
+      ))}
     </section>
   );
-};
-
-export default Projects;
+}

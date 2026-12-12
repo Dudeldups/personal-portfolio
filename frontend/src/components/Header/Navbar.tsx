@@ -1,57 +1,20 @@
 import { useTranslation } from "react-i18next";
-import { useInView } from "motion/react";
-import { useRefStore } from "../../stores/refStore";
+import { sections } from "./useHeroScroll";
 
-const Navbar = () => {
+export default function Navbar({ active }: { active: string }) {
   const { t } = useTranslation();
-  const aboutRef = useRefStore((state) => state.refs["about"]);
-  const projectsRef = useRefStore((state) => state.refs["projects"]);
-  const updatesRef = useRefStore((state) => state.refs["updates"]);
-  const contactRef = useRefStore((state) => state.refs["contact"]);
-
-  const isAboutInView = useInView(aboutRef ?? { current: null });
-  const isProjectsInView = useInView(projectsRef ?? { current: null }, {
-    margin: "0px 0px -100px 0px",
-  });
-  const isUpdatesInView = useInView(updatesRef ?? { current: null }, {
-    margin: "0px 0px -100px 0px",
-  });
-  const isContactInView = useInView(contactRef ?? { current: null }, {
-    amount: 0.5,
-  });
-
-  const currentView = isAboutInView
-    ? "about"
-    : isContactInView
-      ? "contact"
-      : isUpdatesInView
-        ? "updates"
-        : isProjectsInView
-          ? "projects"
-          : "";
-
   return (
-    <nav className="max-lg:hidden">
-      <ul className="flex flex-col gap-3">
-        {(["about", "projects", "updates", "contact"] as const).map(
-          (section) => (
-            <li key={section} className="flex items-center gap-5">
-              <span
-                aria-hidden="true"
-                className={`h-0.5 transition-all duration-300 ${currentView === section ? "w-16 bg-accent" : "w-12 bg-light"}`}
-              />
-              <a
-                href={`#${section}`}
-                aria-current={currentView === section ? "location" : undefined}
-              >
-                {t(`nav.${section}`)}
-              </a>
-            </li>
-          ),
-        )}
-      </ul>
+    <nav className="sections">
+      {sections.map((key, i) => (
+        <a
+          key={key}
+          href={"#" + key}
+          aria-current={active === key ? "location" : undefined}
+        >
+          <small aria-hidden="true">0{i + 1}</small>
+          {t(`nav.${key}`)}
+        </a>
+      ))}
     </nav>
   );
-};
-
-export default Navbar;
+}

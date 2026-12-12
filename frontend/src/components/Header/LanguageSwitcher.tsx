@@ -1,35 +1,25 @@
 import { useTranslation } from "react-i18next";
 import { availableLanguages } from "../../i18n/i18n";
-import { IoLanguage } from "react-icons/io5";
 
-type LanguageSwitcherProps = {
-  className?: string;
-};
-
-const LanguageSwitcher = ({ className }: LanguageSwitcherProps) => {
+export default function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
-
-  const changeLanguage = (event: React.ChangeEvent<HTMLSelectElement>) =>
-    i18n.changeLanguage(event.target.value);
-
   return (
-    <div className={`inline-flex items-center gap-2 ${className ?? ""}`}>
-      <IoLanguage className="shrink-0 text-lg text-light" aria-hidden="true" />
-      <select
-        onChange={changeLanguage}
-        name="language"
-        value={i18n.resolvedLanguage ?? "en"}
-        aria-label={t("general.switcherLabel")}
-        className="cursor-pointer bg-transparent"
-      >
-        {Object.entries(availableLanguages).map(([key, label]) => (
-          <option lang={key} key={key} value={key} className="bg-white text-darkest">
-            {label}
-          </option>
-        ))}
-      </select>
+    <div
+      className="languages"
+      role="group"
+      aria-label={t("general.switcherLabel")}
+    >
+      {Object.entries(availableLanguages).map(([key, label]) => (
+        <button
+          key={key}
+          lang={key}
+          aria-label={label}
+          aria-pressed={i18n.resolvedLanguage === key}
+          onClick={() => i18n.changeLanguage(key)}
+        >
+          {key.toUpperCase()}
+        </button>
+      ))}
     </div>
   );
-};
-
-export default LanguageSwitcher;
+}

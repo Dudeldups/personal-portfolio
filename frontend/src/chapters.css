@@ -1,0 +1,155 @@
+.chapter,
+#skills {
+  font-size: clamp(1.0625rem, 2.75cqw, 1.1875rem);
+  line-height: 1.55;
+}
+.chapter {
+  position: relative;
+  isolation: isolate;
+  margin-top: clamp(6rem, 20cqw, 8.875rem);
+}
+.chapter > p,
+#skills p {
+  color: #d0d0ce;
+  max-width: 65ch;
+  text-wrap: pretty;
+  margin-bottom: 1.0625rem;
+}
+.chapter > h2 {
+  display: flex;
+  align-items: center;
+  gap: 1.375rem;
+  margin-bottom: clamp(1.375rem, 4cqw, 1.875rem);
+}
+.chapter > h2::after {
+  margin-top: 0.75rem;
+}
+.chapter .lead {
+  font-size: clamp(1.5rem, 5cqw, 2.0625rem);
+  line-height: 1.25;
+  letter-spacing: -0.031em;
+  color: var(--color-light);
+  max-width: 32ch;
+  margin-bottom: 1.375rem;
+  text-wrap: balance;
+}
+.lead em {
+  color: var(--color-accent);
+  font-style: normal;
+}
+.motif {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  fill: none;
+  stroke: #465267;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.4;
+}
+.gamepad {
+  width: 37%;
+  right: 1%;
+  top: 3.5rem;
+  transform: rotate(12deg);
+}
+.letter {
+  width: 56%;
+  right: -2.8%;
+  top: 13.125rem;
+  transform: rotate(-13deg);
+  stroke-width: 3.3;
+}
+#skills {
+  margin-top: 3.375rem;
+}
+#skills h2 {
+  font-size: clamp(1.875rem, 5cqw, 2.1875rem);
+  font-weight: 460;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.9375rem;
+}
+#skills ul {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5625rem 0.625rem;
+  margin-top: 2rem;
+}
+#skills li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.0625rem;
+}
+#skills svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: #b4c5ea;
+  flex: none;
+}
+#contact {
+  min-height: max(36rem, calc(100svh - 21rem));
+  margin-top: clamp(8rem, 21cqw, 9.375rem);
+  padding-bottom: 4rem;
+}
+#contact p {
+  font-size: clamp(1.125rem, 3cqw, 1.375rem);
+  max-width: 56ch;
+  line-height: 1.48;
+}
+.contact-links {
+  font-size: 1.125rem;
+  align-items: center;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 1.25rem 2.25rem;
+  margin-top: 2rem;
+}
+.contact-links a:first-child {
+  color: var(--color-accent);
+  grid-column: 1/-1;
+  justify-self: start;
+  letter-spacing: -0.05em;
+  line-height: 1.3;
+  font-size: clamp(1.5rem, 9.8cqw, 3.4375rem);
+  gap: 0.4em;
+  background: none;
+  text-decoration: none;
+  padding-bottom: 0.125em;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 65%, transparent);
+}
+.contact-links a:first-child span {
+  font-size: 0.58em;
+}
+@container (max-width:39rem) {
+  #skills ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .gamepad {
+    top: -0.56rem;
+    right: 1px;
+    stroke-width: 3.6;
+  }
+  .letter {
+    top: 19rem;
+    width: 64%;
+    right: 2px;
+    stroke-width: 4;
+  }
+  #skills li {
+    font-size: 1rem;
+    gap: 0.5rem;
+  }
+  #contact {
+    min-height: max(32rem, calc(100svh - 19rem));
+  }
+}
+@container (max-width:19rem) {
+  #skills li {
+    font-size: 0.875rem;
+  }
+  #skills svg {
+    width: 1.125rem;
+  }
+}
