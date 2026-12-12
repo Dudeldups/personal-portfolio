@@ -1,54 +1,24 @@
-# React + TypeScript + Vite
+# Portfolio frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 runs in the browser. Vite generates three HTML entry documents with
+English metadata. React replaces the initial tags on navigation or language
+selection. The interface supports German and English. The stored language
+preference is independent of the public activity feeds.
 
-Currently, two official plugins are available:
+Use the [root installation and configuration instructions](../README.md).
+The development server proxies `/api` to port 4000. For a production check
+run `npm run build` and use the Express server. A plain Vite preview does
+not exercise the backend's status codes or cache headers.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Browser check
 
-## Expanding the ESLint configuration
+With Chrome and Playwright installed, run `node backend/test/browser.cjs`
+from the repository root after building. Make Playwright available on
+`NODE_PATH` when installed outside the project. Set `AXE_CORE` to the
+absolute path of the installed axe-core module to include automated
+accessibility checks. These tools are optional and have no runtime role.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
+The test uses disposable browser contexts, mock GitHub and Spotify responses
+and a local server. Analytics is intercepted. Check the printed metrics under
+identical conditions when comparing builds. Routing interception disables
+the browser HTTP cache, so use the backend HTTP tests for cache validators.
