@@ -78,7 +78,7 @@ const GithubUpdateCard = () => {
                 width={300}
                 height={225}
                 loading="lazy"
-                className="mt-4 w-full max-w-[26rem] lg:max-w-[21rem]"
+                className="mt-4 w-full max-w-[21rem]"
               />
             </>
           )
