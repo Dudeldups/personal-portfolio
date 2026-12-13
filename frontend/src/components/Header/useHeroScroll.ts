@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useRefStore } from "../../stores/refStore";
 
 export const sections = ["projects", "about", "updates", "contact"] as const;
+const transitionMs = 540;
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 function smooth(value: number) {
   const t = clamp(value);
@@ -20,11 +21,35 @@ export function useHeroScroll() {
     let frame = 0;
     let lastProgress = -1;
     let previousY = window.scrollY;
+    let settleTimer: number | undefined;
     let fromContent = false;
-    let snapTimer: number | undefined;
+    let slide: {
+      start: number;
+      from: number;
+      to: number;
+      anchor?: string;
+    } | null = null;
     const splitY = () => Math.round(hero.offsetHeight * 0.35);
-    function update() {
+    const enabled = () =>
+      !reduced.matches && getComputedStyle(hero).position === "sticky";
+
+    function update(now: number) {
       frame = 0;
+      // Move the document and render the hero in the same frame.
+      if (slide) {
+        const { start, from, to, anchor } = slide;
+        const progress = clamp((now - start) / transitionMs);
+        window.scrollTo({
+          top: from + (to - from) * smooth(progress),
+          behavior: "instant",
+        });
+        previousY = window.scrollY;
+        if (progress < 1) schedule();
+        else {
+          slide = null;
+          if (anchor) window.location.hash = anchor;
+        }
+      }
       const y = Math.max(0, window.scrollY);
       const travel = splitY();
       const p = reduced.matches ? 1 : clamp(y / travel);
@@ -73,50 +98,115 @@ export function useHeroScroll() {
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
-    // Let wheel, touch and keyboard scroll normally. Only finish a gesture
-    // that would otherwise leave the desktop hero partially collapsed.
-    function onScroll() {
+    function moveTo(to: number, anchor?: string) {
+      if (slide?.to === to) return;
+      window.clearTimeout(settleTimer);
+      slide = { start: performance.now(), from: window.scrollY, to, anchor };
       schedule();
+    }
+
+    function modified(event: MouseEvent | KeyboardEvent) {
+      return (
+        event.defaultPrevented ||
+        !event.cancelable ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey
+      );
+    }
+
+    // Take over the first input before the browser applies its native step.
+    // Once the split is reached, downward scrolling is entirely native.
+    function step(event: WheelEvent | KeyboardEvent, delta: number) {
+      if (modified(event) || reduced.matches) return;
       const y = window.scrollY;
-      const down = y > previousY;
-      previousY = y;
-      window.clearTimeout(snapTimer);
       const split = splitY();
-      if (reduced.matches || y <= 0 || y >= split - 0.5) {
-        // Coming back from the project list should first land on the split.
-        fromContent = y > split + 1;
+      if (y > split + 1 && y + delta >= split) return;
+      if (!enabled() || document.querySelector("dialog[open]")) return;
+      // Stop an upward wheel step at the project index before it overshoots.
+      if (y > split + 1) {
+        event.preventDefault();
+        window.scrollTo({ top: split, behavior: "instant" });
         return;
       }
+      const target = delta > 0 ? split : 0;
+      if (!slide && Math.abs(y - target) <= 1) return;
+      event.preventDefault();
+      moveTo(target);
+    }
 
-      snapTimer = window.setTimeout(() => {
-        if (
-          reduced.matches ||
-          getComputedStyle(hero).position !== "sticky" ||
-          window.scrollY !== y ||
-          splitY() !== split
-        )
-          return;
-        window.scrollTo({
-          top: down || fromContent ? split : 0,
-          behavior: "smooth",
-        });
-      }, 65);
+    function onWheel(event: WheelEvent) {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      step(event, event.deltaY);
+    }
+
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        step(event, event.key === "ArrowDown" ? 1 : -1);
+      }
+    }
+
+    function onClick(event: MouseEvent) {
+      if (
+        !(event.target instanceof Element) ||
+        !enabled() ||
+        event.button !== 0 ||
+        modified(event)
+      )
+        return;
+      const link = event.target.closest<HTMLAnchorElement>("a");
+      if (link?.matches(".scroll-cue")) {
+        event.preventDefault();
+        moveTo(splitY(), link.hash);
+      }
+    }
+
+    function onScroll() {
+      const y = window.scrollY;
+      if (y === previousY) return;
+      // A native scroll (e.g. following a link) supersedes an in-flight slide.
+      slide = null;
+      window.clearTimeout(settleTimer);
+      const split = splitY();
+      const down = y > previousY;
+      if (previousY >= split - 1 || previousY <= 1)
+        fromContent = previousY > split + 1;
+      previousY = y;
+      schedule();
+      // Only native gestures (e.g. scrollbar drags) need a settling delay.
+      if (y > 1 && y < split - 1 && enabled()) {
+        settleTimer = window.setTimeout(() => {
+          if (window.scrollY === y) moveTo(down || fromContent ? split : 0);
+        }, 90);
+      }
+    }
+    function reset() {
+      slide = null;
+      window.clearTimeout(settleTimer);
+      schedule();
     }
     const observer = new ResizeObserver(schedule);
     observer.observe(page);
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKey);
+    hero.addEventListener("click", onClick);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("hashchange", schedule);
-    window.addEventListener("resize", schedule);
-    reduced.addEventListener("change", schedule);
-    update();
+    window.addEventListener("resize", reset);
+    reduced.addEventListener("change", reset);
+    update(performance.now());
     return () => {
       cancelAnimationFrame(frame);
-      window.clearTimeout(snapTimer);
+      window.clearTimeout(settleTimer);
       observer.disconnect();
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey);
+      hero.removeEventListener("click", onClick);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("hashchange", schedule);
-      window.removeEventListener("resize", schedule);
-      reduced.removeEventListener("change", schedule);
+      window.removeEventListener("resize", reset);
+      reduced.removeEventListener("change", reset);
     };
   }, [refs]);
   return { header, active };
