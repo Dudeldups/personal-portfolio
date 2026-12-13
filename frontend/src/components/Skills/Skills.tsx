@@ -18,7 +18,7 @@ export default function Skills() {
         nextStart = Math.max(now, nextStart);
         target.style.setProperty("--delay", nextStart - now + "ms");
         target.toggleAttribute("data-revealed", true);
-        nextStart += 75;
+        nextStart += 150;
       }
     });
     list.current

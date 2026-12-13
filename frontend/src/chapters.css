@@ -98,7 +98,7 @@
     opacity: 0;
   }
   #skills li[data-revealed] {
-    animation: reveal-skill 380ms ease-out backwards;
+    animation: reveal-skill 600ms ease-out backwards;
     animation-delay: var(--delay);
   }
 }

@@ -257,15 +257,15 @@
   --angle: 24deg;
 }
 .hero-rings span:first-child::after {
-  /* Center the accent on the upper-right quadrant throughout the orbit. */
+  /* The parent's mask isolates the fourth contour from the outer edge. */
   content: "";
   position: absolute;
   inset: 0;
-  background: conic-gradient(
-    from 6deg,
-    transparent,
-    var(--color-primary) 16deg 60deg,
-    transparent 78deg
+  background: radial-gradient(
+    closest-side,
+    transparent 65%,
+    var(--color-primary) 65% 75%,
+    transparent 75%
   );
   opacity: 0.78;
 }
