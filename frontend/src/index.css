@@ -261,8 +261,20 @@
 }
 .quick-links a:first-child {
   color: var(--color-accent);
-  background: linear-gradient(currentColor, currentColor) left
-    calc(50% + 0.95em) / 100% 1px no-repeat;
+}
+/* A single line spans the label, flex gap and arrow. */
+.quick-links a:first-child,
+.actions a,
+.feed a:is(:hover, :focus-visible) {
+  position: relative;
+}
+.quick-links a:first-child::after,
+.actions a::after,
+.feed a:is(:hover, :focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% + 0.95em) 0 auto;
+  border-bottom: 1px solid var(--underline-color, currentColor);
 }
 .quick-links a:first-child:hover,
 .contact-links a:first-child:hover {

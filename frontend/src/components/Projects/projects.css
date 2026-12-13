@@ -137,18 +137,15 @@
   gap: 2.125rem;
   font-size: clamp(1rem, 2.4cqw, 1.0625rem);
 }
-.actions a {
-  text-decoration: underline #777;
-  text-underline-offset: 7px;
-  text-decoration-thickness: 1px;
+.actions a + a {
+  --underline-color: #777;
 }
 .actions a:first-child {
   color: var(--color-primary);
-  text-decoration-color: currentColor;
 }
 .actions a:hover {
   color: white;
-  text-decoration-color: var(--color-primary);
+  --underline-color: var(--color-primary);
 }
 body:has(dialog[open]) {
   overflow: hidden;
