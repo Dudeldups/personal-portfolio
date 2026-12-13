@@ -69,11 +69,10 @@ export default function Projects() {
         <span aria-hidden="true">/ &nbsp; {number(projects.length)}</span>
       </h2>
       <ol className="index">
-        {projects.map(({ id, title, image }, i) => (
+        {projects.map(({ id, title }, i) => (
           <li key={id}>
             <a href={"#" + id}>
               <small aria-hidden="true">{number(i + 1)}</small>
-              <img alt="" src={preview(image)} />
               {title}
               <span aria-hidden="true">↓</span>
             </a>
