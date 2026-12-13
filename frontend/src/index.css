@@ -365,6 +365,15 @@
   left: 2.176em;
   top: 0;
 }
+/* Keep the same line height while the wider system font is in use. */
+.wordmark.fallback > span {
+  display: block;
+  font: 700 0.64em/1lh sans-serif;
+  letter-spacing: -0.035em;
+}
+.wordmark.fallback > span:nth-child(2) {
+  left: 46%;
+}
 .wordmark b {
   font-weight: inherit;
 }

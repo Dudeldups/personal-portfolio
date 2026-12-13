@@ -1,3 +1,7 @@
+import { useEffect, useState } from "react";
+
+const wordmarkFont = "540 1em Oswald";
+
 // Keep the outline and crossbar together. Variable font weights differ
 // between renderers, so a separate overlay can miss the stem of the A.
 function Initial({ children }: { children: string }) {
@@ -15,6 +19,24 @@ function Initial({ children }: { children: string }) {
 }
 
 export default function Wordmark() {
+  const [ready, setReady] = useState(() => document.fonts.check(wordmarkFont));
+
+  useEffect(() => {
+    if (ready) return;
+    document.fonts.load(wordmarkFont).then(
+      (faces) => setReady(faces.length > 0),
+      () => setReady(false),
+    );
+  }, [ready]);
+
+  if (!ready) {
+    return (
+      <span className="wordmark fallback">
+        <span>Arne</span> <span>Jacob</span>
+      </span>
+    );
+  }
+
   return (
     <span className="wordmark">
       <span>

@@ -63,11 +63,19 @@ async function run() {
   const origin = "http://127.0.0.1:" + server.address().port;
   let browser;
   const violations = new Set();
-  async function checkLayout(page) {
+  async function checkWidth(page) {
+    const overflow = await page.evaluate(() => {
+      const root = document.documentElement;
+      return root.scrollWidth - root.clientWidth;
+    });
     assert.equal(
-      await page.evaluate(() => document.body.scrollWidth - innerWidth),
+      overflow,
       0,
+      `Horizontal overflow at ${page.viewportSize().width}px`,
     );
+  }
+  async function checkLayout(page) {
+    await checkWidth(page);
     assert.equal(await page.locator("head title").count(), 1);
     assert.equal(
       await page.locator('link[rel="canonical"]').getAttribute("href"),
@@ -255,6 +263,35 @@ async function run() {
       assert.deepEqual(errors, []);
       await page.close();
     }
+    // Test motion separately. The reduced-motion checks above never reach
+    // the rightmost position of the envelope.
+    const tablet = await browser.newPage({
+      viewport: { width: 768, height: 900 },
+      reducedMotion: "no-preference",
+    });
+    tablet.setDefaultTimeout(5000);
+    await tablet.route("https://**", (route) => route.abort());
+    const oswald = Promise.withResolvers();
+    await tablet.route("**/Oswald-VariableFont_wght.ttf", async (route) => {
+      await oswald.promise;
+      await route.continue();
+    });
+    await tablet.goto(origin, { waitUntil: "domcontentloaded" });
+    await tablet.locator(".wordmark.fallback").waitFor();
+    await checkWidth(tablet);
+    oswald.resolve();
+    await tablet.locator(".wordmark .initial").first().waitFor();
+    await tablet.locator(".letter").evaluate((letter) => {
+      const [sway] = letter.getAnimations();
+      const { duration, delay } = sway.effect.getTiming();
+      sway.pause();
+      sway.currentTime = delay + duration;
+    });
+    for (const width of [320, 712, 768, 820, 1024, 1600]) {
+      await tablet.setViewportSize({ width, height: 900 });
+      await checkWidth(tablet);
+    }
+    await tablet.close();
     const visitor = await browser.newPage({
       locale: "de-DE",
       viewport: { width: 1024, height: 600 },

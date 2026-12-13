@@ -65,7 +65,8 @@
 }
 .letter {
   width: min(56%, 24rem);
-  right: -2.8%;
+  /* Leave room for the rotated corner and the 6px swing in the tablet gutter. */
+  right: max(-2.8%, -1.6vw);
   bottom: 3rem;
   transform: rotate(-13deg);
   animation-duration: 15.4s;
