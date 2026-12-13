@@ -123,7 +123,7 @@
     radial-gradient(ellipse 32% 64% at 48% 60%, #0004, transparent);
   background-size: 50% 100%;
   opacity: var(--light, 1);
-  animation: drift 32s linear infinite;
+  animation: drift 60s linear infinite;
 }
 @keyframes drift {
   from {
