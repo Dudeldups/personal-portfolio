@@ -64,7 +64,8 @@
 }
 .techs {
   margin: 0.8125rem 0 1.75rem;
-  color: var(--muted);
+  color: #dededc;
+  font-size: clamp(1rem, 2.5cqw, 1.125rem);
   white-space: pre-wrap;
   line-height: 1.6;
 }
@@ -206,8 +207,7 @@ body:has(dialog[open]) {
   outline-offset: -3px;
 }
 @container (max-width:30rem) {
-  .index-title,
-  .techs {
+  .index-title {
     font-size: 0.875rem;
   }
   .index a {
@@ -215,6 +215,8 @@ body:has(dialog[open]) {
   }
   .techs {
     margin: 0.625rem 0 1.25rem;
+    letter-spacing: -0.01em;
+    white-space: normal;
   }
   .preview span {
     width: 1.875rem;
