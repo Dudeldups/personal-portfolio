@@ -79,6 +79,7 @@ export function useHeroScroll() {
         "--bar-y",
         Math.max(-120, Math.min(0, (reduced.matches ? 0 : travel) - y)) + "px",
       );
+      hero.toggleAttribute("data-cue", mobile.matches ? y < 100 : p < 0.15);
       if (p === lastProgress) return;
       lastProgress = p;
       // Changing CSS durations would jump to another point in the gradient cycle.
@@ -88,7 +89,6 @@ export function useHeroScroll() {
           animation.updatePlaybackRate(speed);
       }
       hero.toggleAttribute("data-nav", p > 0.52);
-      hero.toggleAttribute("data-cue", p < 0.15);
       page.style.setProperty("--light", String(1 - smooth(p / 0.76)));
       page.style.setProperty(
         "--intro-motion",

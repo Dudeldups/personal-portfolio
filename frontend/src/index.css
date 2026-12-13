@@ -257,22 +257,17 @@
   --angle: 24deg;
 }
 .hero-rings span:first-child::after {
+  /* Follow the ring's orbit so the accent stays on the visible upper arc. */
   content: "";
   position: absolute;
   inset: 0;
   background: conic-gradient(
-    from -35deg,
+    from -40deg,
     transparent,
     var(--color-primary) 16deg 60deg,
     transparent 78deg
   );
-  opacity: 0.2;
-  animation: arc 64s linear infinite;
-}
-@keyframes arc {
-  to {
-    transform: rotate(1turn);
-  }
+  opacity: 0.7;
 }
 .hero-rings span:last-child {
   left: 94%;
@@ -292,8 +287,7 @@
 }
 @media (max-width: 63.999rem), (max-height: 42.999rem) {
   .hero-veil span,
-  .hero-rings span,
-  .hero-rings span:first-child::after {
+  .hero-rings span {
     animation-play-state: var(--intro-motion, running);
   }
   .hero-rings {
@@ -535,6 +529,17 @@
   .hero .scroll-cue {
     margin: auto auto 0;
     padding-top: 1.5rem;
+    transition:
+      opacity 180ms ease-out,
+      visibility 180ms;
+  }
+  .hero:not([data-cue]) .scroll-cue {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .hero:not([data-cue]) .scroll-cue svg {
+    animation-play-state: paused;
   }
   .hero-veil,
   .hero::before,
