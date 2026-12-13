@@ -17,6 +17,7 @@ export function useHeroScroll() {
   useLayoutEffect(() => {
     const hero = header.current!;
     const page = hero.parentElement!;
+    const veil = page.querySelector(".hero-veil");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const mobile = window.matchMedia("(width < 64rem)");
     let frame = 0;
@@ -80,10 +81,19 @@ export function useHeroScroll() {
       );
       if (p === lastProgress) return;
       lastProgress = p;
+      // Changing CSS durations would jump to another point in the gradient cycle.
+      const speed = enabled() ? 1 - smooth(p) * 0.75 : 1;
+      for (const animation of veil?.getAnimations({ subtree: true }) ?? []) {
+        if (animation.playbackRate !== speed)
+          animation.updatePlaybackRate(speed);
+      }
       hero.toggleAttribute("data-nav", p > 0.52);
       hero.toggleAttribute("data-cue", p < 0.15);
       page.style.setProperty("--light", String(1 - smooth(p / 0.76)));
-      page.style.setProperty("--ring-motion", p >= 0.76 ? "paused" : "running");
+      page.style.setProperty(
+        "--intro-motion",
+        p >= 0.76 ? "paused" : "running",
+      );
       page.style.setProperty("--split", String(smooth((p - 0.6) / 0.4)));
       hero.style.setProperty(
         "--shrink",
@@ -181,6 +191,7 @@ export function useHeroScroll() {
     }
     function reset() {
       slide = null;
+      lastProgress = -1;
       window.clearTimeout(settleTimer);
       schedule();
     }

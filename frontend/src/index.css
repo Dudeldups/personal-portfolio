@@ -99,7 +99,7 @@
   container-type: inline-size;
 }
 .shell::before,
-.portfolio::after,
+.hero-veil,
 .hero-rings {
   content: "";
   position: fixed;
@@ -112,25 +112,97 @@
   opacity: var(--split, 0);
   display: none;
 }
-.portfolio::after {
-  /* The opaque content pane covers the light when the layout splits. */
-  z-index: -2;
-  /* Two identical tiles make the end of the drift match its first frame. */
-  width: 200%;
-  background:
-    radial-gradient(ellipse 25% 58% at 25% 38%, #ffffff0d, transparent),
-    radial-gradient(ellipse 25% 56% at 75% 55%, #ffffff08, transparent),
-    radial-gradient(ellipse 32% 64% at 48% 60%, #0004, transparent);
-  background-size: 50% 100%;
+.hero-veil {
+  --cycle: 180s;
+  z-index: -3;
+  overflow: hidden;
   opacity: var(--light, 1);
-  animation: drift 60s linear infinite;
+}
+.hero-veil span {
+  /* Overscan keeps the ends of the tilted strips outside the viewport. */
+  position: absolute;
+  inset: calc(-25vw - 5svh) 0;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 17% 83%,
+    transparent
+  );
+  background:
+    linear-gradient(
+      108deg,
+      transparent 26%,
+      #ffffff06 43%,
+      transparent 57%,
+      #0002 79%,
+      transparent
+    ),
+    linear-gradient(
+      90deg,
+      transparent 7%,
+      #ffffff03 16%,
+      #ffffff0b 29%,
+      #ffffff05 36%,
+      transparent 53%,
+      #0003 64%,
+      #0001 76%,
+      transparent 92%
+    );
+  rotate: 12deg;
+  animation:
+    drift var(--cycle) linear infinite,
+    tilt var(--cycle) ease-in-out infinite;
+  animation-delay: calc(var(--cycle) * -0.5);
+}
+.hero-veil span:nth-child(2) {
+  animation-delay: calc(var(--cycle) / -6);
+  scale: -1 1;
+}
+.hero-veil span:nth-child(3) {
+  animation-delay: calc(var(--cycle) * -5 / 6);
 }
 @keyframes drift {
   from {
-    transform: translateX(-50%);
+    translate: calc(-100% - 25svh);
+  }
+  to {
+    translate: calc(100% + 25svh);
+  }
+}
+@keyframes tilt {
+  0%,
+  100% {
+    rotate: 12deg;
+  }
+  14% {
+    rotate: -9deg;
+  }
+  26% {
+    rotate: -21deg;
+  }
+  39% {
+    rotate: 14deg;
+  }
+  47% {
+    rotate: 9deg;
+  }
+  61% {
+    rotate: 22deg;
+  }
+  73% {
+    rotate: -16deg;
+  }
+  89% {
+    rotate: -7deg;
+  }
+}
+@media (orientation: portrait) {
+  .hero-veil {
+    --cycle: 240s;
   }
 }
 .hero-rings {
+  z-index: -2;
   --edges: linear-gradient(
     to right,
     black,
@@ -165,7 +237,6 @@
     );
   mask-composite: intersect;
   animation: orbit 18s ease-in-out infinite alternate;
-  animation-play-state: var(--ring-motion, running);
 }
 .hero-rings span:first-child {
   left: 6%;
@@ -190,6 +261,10 @@
   }
 }
 @media (max-width: 63.999rem), (max-height: 42.999rem) {
+  .hero-veil span,
+  .hero-rings span {
+    animation-play-state: var(--intro-motion, running);
+  }
   .hero-rings {
     height: min(100svh, 30rem);
     mask-image: var(--edges), linear-gradient(black 72%, transparent);
@@ -430,7 +505,7 @@
     margin: auto 0 0;
     padding-top: 1.5rem;
   }
-  .portfolio::after,
+  .hero-veil,
   .hero::before,
   .hero-rings {
     transition: opacity 400ms ease-out;
@@ -521,8 +596,12 @@
     display: block;
     left: calc(50% - 15.385cqw);
   }
-  .portfolio::after {
+  /* The opaque content pane covers both backgrounds on the right. */
+  .hero-veil {
     opacity: 1;
+  }
+  .hero-rings {
+    opacity: calc(0.55 + 0.1 * var(--light, 1));
   }
   .hero,
   .stream {

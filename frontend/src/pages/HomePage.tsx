@@ -19,6 +19,11 @@ const HomePage = () => {
         path="/"
       />
       <div className="portfolio shell" id="top">
+        <div className="hero-veil" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
         <div className="hero-rings" aria-hidden="true">
           <span />
           <span />

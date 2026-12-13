@@ -47,14 +47,14 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.4;
-  animation: sway 14s ease-in-out infinite alternate;
+  animation: sway 13.3s ease-in-out infinite alternate;
 }
 @keyframes sway {
   from {
-    translate: -4px 2px;
+    translate: -6px 3px;
   }
   to {
-    translate: 4px -2px;
+    translate: 6px -3px;
   }
 }
 .gamepad {
@@ -68,7 +68,7 @@
   right: -2.8%;
   bottom: 3rem;
   transform: rotate(-13deg);
-  animation-duration: 17s;
+  animation-duration: 16.2s;
   animation-delay: -9s;
   stroke-width: 3.3;
 }
