@@ -99,7 +99,7 @@
   container-type: inline-size;
 }
 .shell::before,
-.shell::after {
+.portfolio::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -111,21 +111,22 @@
   opacity: var(--split, 0);
   display: none;
 }
-.shell::after {
-  background: linear-gradient(
-    110deg,
-    transparent 11%,
-    #fff1 27%,
-    #0002 27.1%,
-    #ffffff07 54%,
-    #ffffff14 54.1%,
-    transparent 65%,
-    #0001 71%,
-    #0003 71.1%,
-    transparent
-  );
-  mask-image: linear-gradient(#000, transparent 95%);
-  opacity: calc(0.6 * var(--light, 1));
+.portfolio::after {
+  background:
+    radial-gradient(ellipse 32% 42% at 31% 29%, #ffffff12, transparent),
+    radial-gradient(ellipse 30% 46% at 72% 54%, #ffffff0b, transparent),
+    radial-gradient(ellipse 35% 64% at 53% 62%, #0005, transparent);
+  opacity: var(--light, 1);
+  animation: drift 36s ease-in-out infinite alternate;
+  animation-play-state: var(--drift, running);
+}
+@keyframes drift {
+  from {
+    transform: translate(-8%, -7%) scale(1.25);
+  }
+  to {
+    transform: translate(8%, 5%) scale(1.32);
+  }
 }
 .hero::before {
   content: "";
@@ -152,6 +153,13 @@
 }
 .languages {
   margin-right: -0.7rem;
+}
+.languages svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 0.375rem;
+  stroke-width: 1.6;
+  color: var(--muted);
 }
 .languages button {
   font: 400 0.9375rem var(--font-lato);
@@ -329,6 +337,20 @@
   color: white;
 }
 
+/* Short desktop windows use the single-column layout with wide margins. */
+@media (min-width: 64rem) and (height < 43rem) {
+  .hero .topline {
+    min-height: calc(4rem + 1px);
+  }
+  .hero .languages {
+    position: fixed;
+    z-index: 1;
+    top: 1rem;
+    right: calc(50% - 23.25rem);
+    transform: translateX(calc((1 - var(--cue, 1)) * 100%));
+  }
+}
+
 @media (min-width: 64rem) and (min-height: 43rem) {
   .shell {
     display: grid;
@@ -361,8 +383,8 @@
   .hero button {
     pointer-events: auto;
   }
-  .hero .topline:has(:focus-visible) {
-    transform: none;
+  .hero .topline:has(> a:focus-visible) {
+    --bar-y: 0px;
     background: var(--color-darkest);
     z-index: 2;
   }
@@ -376,6 +398,30 @@
     top: calc(3.1 * var(--unit));
     padding: 0 0 0.5rem;
     transform: translateY(var(--bar-y, 0px));
+  }
+  /* Keep the switcher level as the rest of the header scrolls away. */
+  .hero .languages {
+    --dock: var(--intro, 0);
+    --shift: calc(100% + 1.25rem);
+    transform: translate(
+      calc(var(--dock) * var(--shift)),
+      calc(-1 * var(--bar-y, 0px))
+    );
+  }
+  @media (width < 116rem) {
+    /* A narrow gutter fits one full-size button per row. */
+    .hero .languages {
+      --shift: calc(clamp(2rem, 3.33vw, 3.5rem) + 0.675rem);
+    }
+    .hero .languages svg {
+      transform: translateX(calc(var(--dock) * 5.125rem));
+    }
+    .hero .languages button:first-of-type {
+      transform: translate(calc(var(--dock) * 100%), calc(var(--dock) * 90%));
+    }
+    .hero .languages button:last-of-type {
+      transform: translateY(calc(var(--dock) * 190%));
+    }
   }
   .hero h1 {
     margin: 0;

@@ -76,7 +76,7 @@ export function useHeroScroll() {
         "at-contact",
         end || contact < window.innerHeight * 0.57,
       );
-      // The language bar scrolls out naturally once the two columns are in place.
+      // Only the site link and divider scroll away after the split.
       hero.style.setProperty(
         "--bar-y",
         Math.max(-120, Math.min(0, (reduced.matches ? 0 : travel) - y)) + "px",
@@ -86,6 +86,7 @@ export function useHeroScroll() {
       hero.toggleAttribute("data-nav", p > 0.52);
       hero.toggleAttribute("data-cue", p < 0.15);
       page.style.setProperty("--light", String(1 - smooth(p / 0.76)));
+      page.style.setProperty("--drift", p >= 0.76 ? "paused" : "running");
       page.style.setProperty("--split", String(smooth((p - 0.6) / 0.4)));
       hero.style.setProperty(
         "--shrink",
