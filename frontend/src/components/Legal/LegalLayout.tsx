@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "../Header/LanguageSwitcher";
+import PortfolioBackground from "../Header/PortfolioBackground";
 import Wordmark from "../Header/Wordmark";
 import Footer from "../Footer/Footer";
 import "./legal.css";
@@ -15,6 +16,7 @@ export default function LegalLayout({ title, children }: LegalLayoutProps) {
   const { t } = useTranslation();
   return (
     <div id="top" className="shell legal">
+      <PortfolioBackground />
       <header>
         <div className="topline">
           <Link to="/">dudeldups.dev</Link>

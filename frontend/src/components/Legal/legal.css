@@ -1,6 +1,10 @@
 .legal {
-  --light: 0;
+  --light: 0.1;
+  --split: 1;
   min-height: 100svh;
+}
+.legal .topline {
+  border-bottom: 0;
 }
 .legal > header nav {
   display: flex;
@@ -54,8 +58,6 @@
 .legal h1 {
   color: var(--color-light);
   font-size: min(10.3cqw, 4rem);
-  padding-bottom: 1.85rem;
-  border-bottom: 1px solid var(--line);
 }
 .legal h2 {
   color: var(--color-light);
@@ -76,17 +78,33 @@
   margin-top: auto;
 }
 @media (min-width: 64rem) and (min-height: 43rem) {
+  .legal {
+    --light: 0;
+    --intro: 1;
+  }
+  .legal .hero-veil {
+    --cycle: 720s;
+  }
   .legal > header {
     grid-area: 1/1/2/-1;
     position: sticky;
     top: 0;
-    width: 34.615%;
-    padding-right: 2rem;
+    z-index: 1;
+    pointer-events: none;
     font-size: 1.125rem;
   }
+  .legal > header :is(a, button) {
+    pointer-events: auto;
+  }
+  .legal > header nav {
+    width: 34.615%;
+    padding-right: 2rem;
+  }
+  .legal .topline {
+    padding-top: min(3.1svh, 2.573rem);
+  }
   .legal .legal-name {
-    width: 100%;
-    margin-top: 3rem;
+    margin-top: max(1.5rem, min(11.8svh, 9.8rem) - 3rem);
   }
 }
 @media (max-width: 63.999rem), (max-height: 42.999rem) {

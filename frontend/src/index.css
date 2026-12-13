@@ -98,9 +98,8 @@
   isolation: isolate;
   container-type: inline-size;
 }
-.legal::before,
-.portfolio .stream::before,
-.portfolio .stream::after,
+.shell .stream::before,
+.shell .stream::after,
 .hero-veil,
 .hero-rings {
   position: fixed;
@@ -108,8 +107,7 @@
   pointer-events: none;
   z-index: -1;
 }
-.legal::before,
-.portfolio .stream::before {
+.shell .stream::before {
   content: "";
   background: var(--color-dark);
   display: none;
@@ -258,6 +256,24 @@
   width: min(42vw, 74svh);
   --angle: 24deg;
 }
+.hero-rings span:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from -35deg,
+    transparent,
+    var(--color-primary) 16deg 60deg,
+    transparent 78deg
+  );
+  opacity: 0.2;
+  animation: arc 64s linear infinite;
+}
+@keyframes arc {
+  to {
+    transform: rotate(1turn);
+  }
+}
 .hero-rings span:last-child {
   left: 94%;
   top: 18%;
@@ -276,7 +292,8 @@
 }
 @media (max-width: 63.999rem), (max-height: 42.999rem) {
   .hero-veil span,
-  .hero-rings span {
+  .hero-rings span,
+  .hero-rings span:first-child::after {
     animation-play-state: var(--intro-motion, running);
   }
   .hero-rings {
@@ -516,7 +533,7 @@
     padding-top: 2rem;
   }
   .hero .scroll-cue {
-    margin: auto 0 0;
+    margin: auto auto 0;
     padding-top: 1.5rem;
   }
   .hero-veil,
@@ -570,7 +587,7 @@
 @media (26rem <= width < 64rem) and (height < 28rem) {
   .hero {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr;
     align-content: space-between;
     padding-bottom: 0.75rem;
   }
@@ -580,6 +597,7 @@
     padding-block: 0.25rem;
   }
   .hero .scroll-cue {
+    justify-self: center;
     padding: 0;
     margin: 0;
   }
@@ -607,14 +625,10 @@
     align-items: start;
     width: var(--shell-width);
   }
-  .legal::before {
-    display: block;
-    left: calc(50% - 15.385cqw);
-  }
-  .portfolio .stream {
+  .shell .stream {
     --dither: url("./dither.png");
   }
-  .portfolio .stream::before {
+  .shell .stream::before {
     /* Percentages follow the viewport, cqw follows the stream's content box.
        The mask attenuates the same moving veil without splitting it into panes. */
     --margin: calc((100% - var(--shell-width)) / 2);
@@ -640,7 +654,7 @@
       var(--dither);
     mask-composite: intersect;
   }
-  .portfolio .stream::after {
+  .shell .stream::after {
     /* Static monochrome grain above the masked veil, below all content. */
     content: "";
     background: var(--dither);
@@ -694,24 +708,26 @@
     transform: translateY(var(--bar-y, 0px));
   }
   /* Keep the switcher level as the rest of the header scrolls away. */
-  .hero .languages {
+  .shell .languages {
     --dock: var(--intro, 0);
-    --shift: calc(100% + 1.25rem);
+    --shift: calc(
+      100% + clamp(0.5rem, (100vw - 100cqw) / 4 - 2.75rem, 1.25rem)
+    );
     transform: translate(
       calc(var(--dock) * var(--shift)),
       calc(-1 * var(--bar-y, 0px))
     );
   }
-  @media (width < 116rem) {
+  @media (width < 100rem) {
     /* A narrow gutter fits one full-size button per row. */
-    .hero .languages {
+    .shell .languages {
       --shift: calc(clamp(2rem, 3.33vw, 3.5rem) + 1.375rem);
     }
     /* Move EN down before DE takes its place. */
-    .hero .languages button:first-of-type {
+    .shell .languages button:first-of-type {
       transform: translateX(max(0%, var(--dock) * 200% - 100%));
     }
-    .hero .languages button:last-of-type {
+    .shell .languages button:last-of-type {
       transform: translateY(min(100%, var(--dock) * 200%));
     }
   }
