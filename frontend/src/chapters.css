@@ -47,7 +47,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.4;
-  animation: sway 13.3s ease-in-out infinite alternate;
+  animation: sway 12.6s ease-in-out infinite alternate;
 }
 @keyframes sway {
   from {
@@ -68,7 +68,7 @@
   right: -2.8%;
   bottom: 3rem;
   transform: rotate(-13deg);
-  animation-duration: 16.2s;
+  animation-duration: 15.4s;
   animation-delay: -9s;
   stroke-width: 3.3;
 }
@@ -92,6 +92,21 @@
   align-items: center;
   gap: 0.75rem;
   font-size: 1.0625rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #skills li:not([data-revealed]) {
+    opacity: 0;
+  }
+  #skills li[data-revealed] {
+    animation: reveal-skill 380ms ease-out backwards;
+    animation-delay: var(--delay);
+  }
+}
+@keyframes reveal-skill {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 #skills svg {
   width: 1.5rem;
