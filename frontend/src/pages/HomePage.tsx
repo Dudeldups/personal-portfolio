@@ -22,8 +22,6 @@ const HomePage = () => {
         <div className="hero-rings" aria-hidden="true">
           <span />
           <span />
-          <span />
-          <span />
         </div>
         <Header />
         <main className="stream">

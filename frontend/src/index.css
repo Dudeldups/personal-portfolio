@@ -115,24 +115,33 @@
 .portfolio::after {
   /* The opaque content pane covers the light when the layout splits. */
   z-index: -2;
+  /* Two identical tiles make the end of the drift match its first frame. */
+  width: 200%;
   background:
-    radial-gradient(ellipse 27% 44% at 26% 38%, #ffffff0d, transparent),
-    radial-gradient(ellipse 29% 42% at 70% 55%, #ffffff08, transparent),
-    radial-gradient(ellipse 28% 50% at 42% 60%, #0004, transparent);
+    radial-gradient(ellipse 25% 58% at 25% 38%, #ffffff0d, transparent),
+    radial-gradient(ellipse 25% 56% at 75% 55%, #ffffff08, transparent),
+    radial-gradient(ellipse 32% 64% at 48% 60%, #0004, transparent);
+  background-size: 50% 100%;
   opacity: var(--light, 1);
-  animation: drift 11s ease-in-out infinite alternate;
+  animation: drift 32s linear infinite;
 }
 @keyframes drift {
   from {
-    transform: translate(-10%, -12%) scale(1.28);
-  }
-  to {
-    transform: translate(9%, 14%) scale(1.32);
+    transform: translateX(-50%);
   }
 }
 .hero-rings {
+  --edges: linear-gradient(
+    to right,
+    black,
+    #0004 16%,
+    transparent 34% 66%,
+    #0004 84%,
+    black
+  );
   overflow: hidden;
-  opacity: var(--light, 1);
+  opacity: calc(0.65 * var(--light, 1));
+  mask-image: var(--edges);
 }
 .hero-rings span {
   position: absolute;
@@ -150,41 +159,25 @@
     radial-gradient(closest-side, transparent 22%, #0006 56%, black 97%),
     repeating-radial-gradient(
       closest-side,
-      transparent 0 calc(5% - 2px),
-      black calc(5% - 1px),
-      transparent 5%
+      transparent 0 calc(10% - 2px),
+      black calc(10% - 1px),
+      transparent 10%
     );
   mask-composite: intersect;
   animation: orbit 18s ease-in-out infinite alternate;
   animation-play-state: var(--ring-motion, running);
 }
-.hero-rings span:nth-child(1) {
-  left: 48%;
-  top: 68%;
-  width: min(32vw, 56svh);
-  --angle: 220deg;
+.hero-rings span:first-child {
+  left: 6%;
+  top: 94%;
+  width: min(42vw, 74svh);
+  --angle: 24deg;
 }
-.hero-rings span:nth-child(2) {
-  left: 56%;
-  top: 42%;
-  width: min(36vw, 66svh);
-  --angle: 295deg;
-  animation-duration: 14s;
-  animation-delay: -12s;
-}
-.hero-rings span:nth-child(3) {
-  left: 71%;
-  top: 53%;
-  width: min(31vw, 54svh);
-  --angle: 80deg;
-  animation-duration: 16s;
-  animation-delay: -4s;
-}
-.hero-rings span:nth-child(4) {
-  left: 82%;
-  top: 34%;
-  width: min(40vw, 70svh);
-  --angle: 48deg;
+.hero-rings span:last-child {
+  left: 94%;
+  top: 18%;
+  width: min(48vw, 84svh);
+  --angle: 150deg;
   animation-duration: 21s;
   animation-delay: -10s;
 }
@@ -199,10 +192,10 @@
 @media (max-width: 63.999rem), (max-height: 42.999rem) {
   .hero-rings {
     height: min(100svh, 30rem);
-    mask-image: linear-gradient(black 58%, transparent);
+    mask-image: var(--edges), linear-gradient(black 72%, transparent);
+    mask-composite: intersect;
   }
   .hero-rings span {
-    margin-left: 24%;
     min-width: min(66vw, 26rem);
   }
 }
