@@ -10,17 +10,21 @@ export default function Skills() {
   useEffect(() => {
     // Queue only visible items, including rows that enter during a stagger.
     let nextStart = 0;
-    const observer = new IntersectionObserver((entries) => {
-      const now = performance.now();
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting || !(target instanceof HTMLElement)) continue;
-        observer.unobserve(target);
-        nextStart = Math.max(now, nextStart);
-        target.style.setProperty("--delay", nextStart - now + "ms");
-        target.toggleAttribute("data-revealed", true);
-        nextStart += 150;
-      }
-    });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const now = performance.now();
+        for (const { target, intersectionRatio } of entries) {
+          if (intersectionRatio < 1 || !(target instanceof HTMLElement))
+            continue;
+          observer.unobserve(target);
+          nextStart = Math.max(now, nextStart);
+          target.style.setProperty("--delay", nextStart - now + "ms");
+          target.toggleAttribute("data-revealed", true);
+          nextStart += 150;
+        }
+      },
+      { rootMargin: "-48px 0px", threshold: 1 },
+    );
     list.current
       ?.querySelectorAll("li")
       .forEach((item) => observer.observe(item));
