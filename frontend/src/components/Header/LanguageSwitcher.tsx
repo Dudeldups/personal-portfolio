@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { FiGlobe } from "react-icons/fi";
 import { availableLanguages } from "../../i18n/i18n";
 
 export default function LanguageSwitcher() {
@@ -32,7 +31,6 @@ export default function LanguageSwitcher() {
       role="group"
       aria-label={t("general.switcherLabel")}
     >
-      <FiGlobe aria-hidden="true" />
       {Object.entries(availableLanguages).map(([key, label]) => (
         <button
           key={key}

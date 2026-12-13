@@ -86,7 +86,7 @@ export function useHeroScroll() {
       hero.toggleAttribute("data-nav", p > 0.52);
       hero.toggleAttribute("data-cue", p < 0.15);
       page.style.setProperty("--light", String(1 - smooth(p / 0.76)));
-      page.style.setProperty("--drift", p >= 0.76 ? "paused" : "running");
+      page.style.setProperty("--ring-motion", p >= 0.76 ? "paused" : "running");
       page.style.setProperty("--split", String(smooth((p - 0.6) / 0.4)));
       hero.style.setProperty(
         "--shrink",
