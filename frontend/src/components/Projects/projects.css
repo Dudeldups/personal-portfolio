@@ -89,7 +89,10 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px solid #ffffff30;
+  /* The outer line separates dark previews from the page, the inner one frames light images. */
+  border: 1px solid #696b70;
+  outline: 1px solid var(--color-darkest);
+  outline-offset: -2px;
   pointer-events: none;
   transition: border-color 400ms ease;
 }
