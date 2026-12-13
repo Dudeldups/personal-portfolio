@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>AJ</title>
+  <path fill="#1d1d1d" d="M0 0h32v32H0z"/>
+  <g fill="#f4f4f2">
+    <path d="M2 26 6.8 6h6.4L18 26h-4.8L10 11 6.8 26Z"/>
+    <path d="M24 6h6v13c0 4.7-2.4 7-7.2 7H20v-5h1.5c1.8 0 2.5-.8 2.5-2.6Z"/>
+  </g>
+  <path fill="#a4bfff" d="M7.8 18h4.4l.6 2.5H7.2Z"/>
+</svg>
