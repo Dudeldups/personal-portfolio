@@ -6,8 +6,10 @@ import {
   getSpotifyAuthorizeUrl,
 } from "../features/spotify/api";
 import { getSpotifyRecentTrack } from "../features/spotify/service";
+import { saveLocalAuthorization } from "../features/spotify/refreshToken";
 
 const spotifyRouter = Router();
+let awaitingLocalSave = SPOTIFY_SETUP === "save";
 
 // One short-lived local setup session. Never expose a token helper on the public server.
 if (SPOTIFY_SETUP) {
@@ -18,6 +20,7 @@ if (SPOTIFY_SETUP) {
 
   spotifyRouter.use(["/login", "/callback"], (req, res, next) => {
     if (
+      (SPOTIFY_SETUP === "save" && !awaitingLocalSave) ||
       !local.includes(req.socket.remoteAddress ?? "") ||
       !["127.0.0.1", "[::1]"].includes(callback.hostname) ||
       callback.pathname !== path ||
@@ -68,6 +71,14 @@ if (SPOTIFY_SETUP) {
       if (typeof tokens.refresh_token !== "string" || !tokens.refresh_token) {
         throw new Error("Missing token");
       }
+      if (SPOTIFY_SETUP === "save") {
+        saveLocalAuthorization(tokens.refresh_token);
+        awaitingLocalSave = false;
+        res
+          .type("text")
+          .send("Spotify ist verbunden. Du kannst diesen Tab schließen.");
+        return;
+      }
       res
         .type("text")
         .send(
@@ -83,6 +94,11 @@ if (SPOTIFY_SETUP) {
 }
 
 spotifyRouter.get("/recent-track", async (_req, res) => {
+  // Avoid starting the authorization backoff with the revoked grant during setup.
+  if (awaitingLocalSave) {
+    res.status(503).json({ message: "Spotify setup pending" });
+    return;
+  }
   try {
     const result = await getSpotifyRecentTrack();
     if (result.status === "unavailable") {

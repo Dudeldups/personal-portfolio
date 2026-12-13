@@ -63,9 +63,11 @@ export const SPOTIFY_CLIENT_SECRET = assertEnv("SPOTIFY_CLIENT_SECRET");
 export const SPOTIFY_REDIRECT_URI =
   process.env.SPOTIFY_REDIRECT_URI?.trim() ||
   `http://127.0.0.1:${PORT}/api/spotify/callback`;
+const setup = process.env.SPOTIFY_LOCAL_SETUP;
 export const SPOTIFY_SETUP =
   process.env.NODE_ENV !== "production" &&
-  process.env.SPOTIFY_LOCAL_SETUP === "true";
+  (setup === "true" || setup === "save") &&
+  setup;
 export const SPOTIFY_REFRESH_TOKEN = SPOTIFY_SETUP
   ? process.env.SPOTIFY_REFRESH_TOKEN?.trim()
   : assertEnv("SPOTIFY_REFRESH_TOKEN");

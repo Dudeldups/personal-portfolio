@@ -4,10 +4,13 @@ import {
   createHash,
   randomBytes,
 } from "node:crypto";
+import { readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { parse } from "dotenv";
 import { readState, writeState } from "../../utils/activityState";
 import {
   SPOTIFY_CLIENT_ID,
   SPOTIFY_REFRESH_TOKEN,
+  SPOTIFY_SETUP,
 } from "../../utils/assertEnv";
 
 // Bind a replacement to the configured authorization. A new seed takes precedence.
@@ -45,6 +48,40 @@ function load() {
 }
 
 export let refreshToken = load();
+
+// Only an explicitly opted-in local .env may be changed by the setup callback.
+export function saveLocalAuthorization(value: string) {
+  const file = ".env";
+  if (SPOTIFY_SETUP !== "save") throw new Error("Local setup is disabled");
+  const source = readFileSync(file, "utf8");
+  const env = parse(source);
+  if (
+    env.SPOTIFY_LOCAL_SETUP !== "save" ||
+    env.SPOTIFY_CLIENT_ID !== SPOTIFY_CLIENT_ID ||
+    env.SPOTIFY_REFRESH_TOKEN !== SPOTIFY_REFRESH_TOKEN ||
+    !/^[a-zA-Z0-9._~+/=-]{1,8192}$/.test(value)
+  )
+    throw new Error("Local Spotify setup configuration changed");
+
+  const updated = source
+    .replace(/^SPOTIFY_LOCAL_SETUP=save(?:\r?\n|$)/m, "")
+    .replace(
+      /^SPOTIFY_REFRESH_TOKEN=[^\r\n]*/m,
+      () => "SPOTIFY_REFRESH_TOKEN=" + value,
+    );
+  const result = parse(updated);
+  if (result.SPOTIFY_LOCAL_SETUP || result.SPOTIFY_REFRESH_TOKEN !== value)
+    throw new Error("Invalid local Spotify setup file");
+  const temp = file + "." + randomBytes(12).toString("hex");
+  writeFileSync(temp, updated, { mode: 0o600, flag: "wx" });
+  try {
+    renameSync(temp, file);
+  } catch (error) {
+    unlinkSync(temp);
+    throw error;
+  }
+  refreshToken = value;
+}
 
 export function replaceRefreshToken(value: string | undefined) {
   if (value === refreshToken) return;

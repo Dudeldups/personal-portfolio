@@ -1,4 +1,5 @@
 process.env.ACTIVITY_STATE_DIR = "";
+process.env.SPOTIFY_LOCAL_SETUP = "";
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 process.env.GITHUB_ACCESS_TOKEN = 'test';
