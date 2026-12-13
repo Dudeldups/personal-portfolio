@@ -18,6 +18,7 @@ export function useHeroScroll() {
     const hero = header.current!;
     const page = hero.parentElement!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mobile = window.matchMedia("(width < 64rem)");
     let frame = 0;
     let lastProgress = -1;
     let previousY = window.scrollY;
@@ -29,7 +30,9 @@ export function useHeroScroll() {
       to: number;
       anchor?: string;
     } | null = null;
-    const splitY = () => Math.round(hero.offsetHeight * 0.35);
+    // On mobile the entire intro scrolls away instead of docking to the left.
+    const splitY = () =>
+      Math.round(hero.offsetHeight * (mobile.matches ? 1 : 0.35));
     const enabled = () =>
       !reduced.matches && getComputedStyle(hero).position === "sticky";
 

@@ -415,6 +415,87 @@
   color: white;
 }
 
+@media (width < 64rem) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-bottom: clamp(1.5rem, 5svh, 3rem);
+  }
+  .hero h1 {
+    margin-block: auto clamp(1.5rem, 4svh, 3rem);
+    padding-top: 2rem;
+  }
+  .hero .scroll-cue {
+    margin: auto 0 0;
+    padding-top: 1.5rem;
+  }
+  .portfolio::after,
+  .hero::before,
+  .hero-rings {
+    transition: opacity 400ms ease-out;
+  }
+  .hero-rings {
+    height: 100dvh;
+  }
+}
+@media (width < 64rem) and (aspect-ratio <= 4/5) and (height >= 34.5rem) {
+  .hero h1 {
+    font-size: min(41cqw, 19svh);
+  }
+  .hero .wordmark {
+    display: flex;
+    flex-direction: column;
+    gap: 0.075em;
+  }
+  .hero .wordmark > span:nth-child(2) {
+    position: static;
+  }
+  .role {
+    font-size: clamp(1.625rem, 7.5vw, 2.75rem);
+  }
+  .summary {
+    font-size: clamp(1.125rem, 4.8vw, 1.375rem);
+  }
+}
+@media (width < 64rem) and (height < 44rem) {
+  .hero {
+    padding-bottom: 1.25rem;
+  }
+  .hero h1 {
+    padding-top: 1rem;
+    margin-bottom: 1rem;
+  }
+  .summary {
+    margin-block: 0.75rem;
+  }
+  .hero .scroll-cue {
+    padding-top: 0.75rem;
+  }
+}
+@media (width < 64rem) and (height < 34.5rem) {
+  .hero h1 {
+    font-size: min(22.35cqw, 21svh);
+  }
+}
+@media (26rem <= width < 64rem) and (height < 28rem) {
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: space-between;
+    padding-bottom: 0.75rem;
+  }
+  .hero > :is(.topline, h1, .role, .summary) {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding-block: 0.25rem;
+  }
+  .hero .scroll-cue {
+    padding: 0;
+    margin: 0;
+  }
+}
+
 /* Short desktop windows use the single-column layout with wide margins. */
 @media (min-width: 64rem) and (height < 43rem) {
   .hero .topline {
@@ -464,10 +545,8 @@
   .hero button {
     pointer-events: auto;
   }
-  .hero .topline:has(> a:focus-visible) {
-    --bar-y: 0px;
-    background: var(--color-darkest);
-    z-index: 2;
+  .hero .topline > a:focus-visible {
+    transform: translateY(calc(-1 * var(--bar-y, 0px)));
   }
   .hero > * {
     position: absolute;
