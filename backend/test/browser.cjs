@@ -213,6 +213,23 @@ async function run() {
       await page.locator(".languages [lang=de]").click();
       await page.locator("html[lang=de]").waitFor();
       await checkLayout(page);
+      if (width >= 1024) {
+        const social = page.locator(".contact-links a:last-child");
+        for (const gap of [6, 18, 6]) {
+          await social.evaluate((link, gap) => {
+            window.scrollBy(
+              0,
+              link.getBoundingClientRect().bottom + gap - innerHeight,
+            );
+          }, gap);
+          const inView = gap >= 12;
+          await social.waitFor({ state: inView ? "visible" : "hidden" });
+          assert.equal(await page.locator(".quick-links").isVisible(), !inView);
+          assert.ok(
+            await page.locator(".contact-links a:first-child").isVisible(),
+          );
+        }
+      }
       await page.locator('footer a[href="/impressum"]').click();
       await page
         .getByRole("heading", { name: "Impressum", exact: true })

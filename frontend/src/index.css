@@ -608,8 +608,26 @@
     gap: 2.4cqw;
     font-size: clamp(1rem, 1.26vw, 1.125rem);
   }
-  .hero.at-contact .quick-links {
+  /* The outgoing group finishes before the other group starts moving in. */
+  .hero .quick-links,
+  .contact-links a:not(:first-child) {
+    transition:
+      opacity 260ms ease-out 200ms,
+      translate 260ms ease-out 200ms,
+      visibility 0s 200ms;
+  }
+  .portfolio[data-socials-in-view] .quick-links,
+  .portfolio:not([data-socials-in-view]) .contact-links a:not(:first-child) {
+    opacity: 0;
+    translate: -0.75rem;
     visibility: hidden;
+    transition:
+      opacity 200ms ease-in,
+      translate 200ms ease-in,
+      visibility 0s 200ms;
+  }
+  .portfolio[data-socials-in-view] .quick-links {
+    translate: 0.75rem;
   }
   .hero .scroll-cue {
     margin: 0;

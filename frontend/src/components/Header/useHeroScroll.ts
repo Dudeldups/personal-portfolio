@@ -65,8 +65,6 @@ export function useHeroScroll() {
             window.innerHeight * 0.23,
         )
         .pop();
-      const contact =
-        refs.contact?.current?.getBoundingClientRect().top ?? Infinity;
       // On tall screens both final anchors can share the same scroll position.
       const updatesAtEnd =
         end &&
@@ -74,10 +72,6 @@ export function useHeroScroll() {
         (refs.updates?.current?.getBoundingClientRect().top ?? -1) >= 0;
       setActive(
         updatesAtEnd ? "updates" : end ? "contact" : (current ?? "projects"),
-      );
-      hero.classList.toggle(
-        "at-contact",
-        end || contact < window.innerHeight * 0.57,
       );
       // Only the site link and divider scroll away after the split.
       hero.style.setProperty(
@@ -192,6 +186,20 @@ export function useHeroScroll() {
     }
     const observer = new ResizeObserver(schedule);
     observer.observe(page);
+    // Both social links share the row below the email address. Their horizontal
+    // entrance leaves the measured distance from the bottom edge unchanged.
+    const socialLink = page.querySelector(".contact-links a:last-child");
+    const socialObserver = new IntersectionObserver(
+      (entries) => {
+        const latest = entries[entries.length - 1];
+        page.toggleAttribute(
+          "data-socials-in-view",
+          latest.intersectionRatio >= 1,
+        );
+      },
+      { rootMargin: "0px 0px -12px", threshold: 1 },
+    );
+    if (socialLink) socialObserver.observe(socialLink);
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
     hero.addEventListener("click", onClick);
@@ -204,6 +212,7 @@ export function useHeroScroll() {
       cancelAnimationFrame(frame);
       window.clearTimeout(settleTimer);
       observer.disconnect();
+      socialObserver.disconnect();
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
       hero.removeEventListener("click", onClick);
