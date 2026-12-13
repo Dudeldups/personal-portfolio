@@ -120,7 +120,7 @@ export default function Projects() {
               <span>{number(i + 1)}</span> / {number(projects.length)}
             </small>
           </header>
-          <p className="techs">{techs.join("  ·  ")}</p>
+          <p className="techs">{techs.join("\u00a0· ")}</p>
           <Preview title={title} image={image} />
           <p className="description">{t(`projects.${id}.desc`)}</p>
           <div className="actions">
