@@ -7,6 +7,39 @@ import { useStoreRef } from "../../hooks/useStoreRef";
 const number = (n: number) => String(n).padStart(2, "0");
 const preview = (image: string) => "/assets/images/project-previews/" + image;
 
+function openPreview(button: HTMLButtonElement, dialog: HTMLDialogElement) {
+  const thumb = button.querySelector("img")!;
+  const source = button.getBoundingClientRect();
+  const image = thumb.getBoundingClientRect();
+  const full = dialog.querySelector("img")!;
+  if (thumb.naturalWidth) {
+    full.width = thumb.naturalWidth;
+    full.height = thumb.naturalHeight;
+  }
+  dialog.showModal();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  // Align the full image with its thumbnail, then reveal the header and
+  // the rest of the scrollable image as the dialog expands.
+  const target = dialog.getBoundingClientRect();
+  const top = full.getBoundingClientRect().top - target.top;
+  const scale = image.width / target.width;
+  const x = image.left - target.left;
+  const y = image.top - target.top - top * scale;
+  const bottom = Math.max(0, target.height - top - source.height / scale);
+  const side = Math.max(0, (image.width - source.width) / (2 * scale));
+  dialog.animate(
+    [
+      {
+        transform: `translate(${x}px, ${y}px) scale(${scale})`,
+        clipPath: `inset(${top}px ${side}px ${bottom}px)`,
+      },
+      { transform: "none", clipPath: "inset(0)" },
+    ],
+    { duration: 400, easing: "cubic-bezier(0.2, 0.75, 0.22, 1)" },
+  );
+}
+
 function Preview({ title, image }: { title: string; image: string }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -18,7 +51,7 @@ function Preview({ title, image }: { title: string; image: string }) {
         className="preview"
         aria-label={t("projects.open", { title })}
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={(event) => openPreview(event.currentTarget, dialog.current!)}
       >
         <img src={preview(image)} alt={alt} loading="lazy" decoding="async" />
         <span>
