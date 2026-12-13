@@ -98,7 +98,8 @@
   isolation: isolate;
   container-type: inline-size;
 }
-.shell::before,
+.legal::before,
+.portfolio .stream::before,
 .hero-veil,
 .hero-rings {
   content: "";
@@ -107,9 +108,9 @@
   pointer-events: none;
   z-index: -1;
 }
-.shell::before {
+.legal::before,
+.portfolio .stream::before {
   background: var(--color-dark);
-  opacity: var(--split, 0);
   display: none;
 }
 .hero-veil {
@@ -587,21 +588,45 @@
 
 @media (min-width: 64rem) and (min-height: 43rem) {
   .shell {
+    --shell-width: min(86.67%, max(58rem, 155svh), 95rem);
     display: grid;
     grid-template-columns: 34.615% 1fr;
     align-items: start;
-    width: min(86.67%, max(58rem, 155svh), 95rem);
+    width: var(--shell-width);
   }
-  .shell::before {
+  .legal::before {
     display: block;
     left: calc(50% - 15.385cqw);
   }
-  /* The opaque content pane covers both backgrounds on the right. */
+  .portfolio .stream::before {
+    /* Percentages follow the viewport, cqw follows the stream's content box.
+       The mask attenuates the same moving veil without splitting it into panes. */
+    --margin: calc((100% - var(--shell-width)) / 2);
+    --end: calc(100% - var(--margin));
+    --start: calc(var(--end) - 100cqw);
+    --fade: 14cqw;
+    --right-fade: min(var(--fade), var(--margin) * 0.9);
+    display: block;
+    opacity: calc(0.92 * var(--split, 0));
+    mask-image: linear-gradient(
+      to right,
+      transparent calc(var(--start) - var(--fade)),
+      #0002 calc(var(--start) - 0.75 * var(--fade)),
+      #000d calc(var(--start) - 0.25 * var(--fade)),
+      black var(--start) var(--end),
+      #000d calc(var(--end) + 0.25 * var(--right-fade)),
+      #0002 calc(var(--end) + 0.75 * var(--right-fade)),
+      transparent calc(var(--end) + var(--right-fade))
+    );
+  }
   .hero-veil {
     opacity: 1;
   }
   .hero-rings {
     opacity: calc(0.55 + 0.1 * var(--light, 1));
+  }
+  .hero-rings span:last-child {
+    opacity: calc(1 - var(--split, 0));
   }
   .hero,
   .stream {

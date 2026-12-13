@@ -94,7 +94,7 @@ export function useHeroScroll() {
         "--intro-motion",
         p >= 0.76 ? "paused" : "running",
       );
-      page.style.setProperty("--split", String(smooth((p - 0.6) / 0.4)));
+      page.style.setProperty("--split", String(smooth(p)));
       hero.style.setProperty(
         "--shrink",
         String(1 - (1 - clamp(p / 0.7)) ** 1.1),
