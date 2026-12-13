@@ -100,9 +100,9 @@
 }
 .legal::before,
 .portfolio .stream::before,
+.portfolio .stream::after,
 .hero-veil,
 .hero-rings {
-  content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -110,6 +110,7 @@
 }
 .legal::before,
 .portfolio .stream::before {
+  content: "";
   background: var(--color-dark);
   display: none;
 }
@@ -610,6 +611,9 @@
     display: block;
     left: calc(50% - 15.385cqw);
   }
+  .portfolio .stream {
+    --dither: url("./dither.png");
+  }
   .portfolio .stream::before {
     /* Percentages follow the viewport, cqw follows the stream's content box.
        The mask attenuates the same moving veil without splitting it into panes. */
@@ -619,17 +623,28 @@
     --fade: 14cqw;
     --right-fade: min(var(--fade), var(--margin) * 0.9);
     display: block;
-    opacity: calc(0.92 * var(--split, 0));
-    mask-image: linear-gradient(
-      to right,
-      transparent calc(var(--start) - var(--fade)),
-      #0002 calc(var(--start) - 0.75 * var(--fade)),
-      #000d calc(var(--start) - 0.25 * var(--fade)),
-      black var(--start) var(--end),
-      #000d calc(var(--end) + 0.25 * var(--right-fade)),
-      #0002 calc(var(--end) + 0.75 * var(--right-fade)),
-      transparent calc(var(--end) + var(--right-fade))
-    );
+    /* The tile's alpha averages 92%. Varying it per pixel breaks up the
+       rounding steps that would otherwise repeat down each column. */
+    opacity: var(--split, 0);
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent calc(var(--start) - var(--fade)),
+        #0002 calc(var(--start) - 0.75 * var(--fade)),
+        #000d calc(var(--start) - 0.25 * var(--fade)),
+        black var(--start) var(--end),
+        #000d calc(var(--end) + 0.25 * var(--right-fade)),
+        #0002 calc(var(--end) + 0.75 * var(--right-fade)),
+        transparent calc(var(--end) + var(--right-fade))
+      ),
+      var(--dither);
+    mask-composite: intersect;
+  }
+  .portfolio .stream::after {
+    /* Static monochrome grain above the masked veil, below all content. */
+    content: "";
+    background: var(--dither);
+    opacity: 0.025;
   }
   .hero-veil {
     opacity: 1;
