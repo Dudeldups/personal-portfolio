@@ -258,7 +258,13 @@ async function run() {
     const visitor = await browser.newPage({
       locale: "de-DE",
       viewport: { width: 1024, height: 600 },
+      // The simulated clock advances polling, but not the native animation timeline.
+      reducedMotion: "reduce",
     });
+    visitor.setDefaultTimeout(5000);
+    await visitor.clock.install();
+    let stale = true;
+    let track = 1;
     await visitor.route("**/*", (route) => {
       const url = route.request().url();
       if (!url.startsWith(origin + "/"))
@@ -275,24 +281,25 @@ async function run() {
             sha: "",
             url: null,
             committedAt: "2026-10-01T10:00:00Z",
-            stale: true,
+            stale,
           },
         });
       if (url.endsWith("/api/spotify/recent-track"))
         return route.fulfill({
           json: {
-            title: "Test audio",
+            title: track === 1 ? "Test audio" : "Next song",
             artists: "Test",
-            url: "https://open.spotify.com/track/1",
+            url: "https://open.spotify.com/track/" + track,
             observedAt: new Date().toISOString(),
-            isPlaying: false,
-            stale: true,
+            isPlaying: !stale,
+            stale,
           },
         });
       return route.continue();
     });
     await visitor.goto(origin + "/#updates");
-    await visitor.getByText("Letzter bekannter Stand").waitFor();
+    await visitor.getByText(/Letzter Commit/).locator("time").waitFor();
+    assert.equal(await visitor.locator("#updates .feed img").count(), 0);
     await visitor.getByText("Test audio").waitFor();
     await visitor.locator(".languages [lang=de][aria-pressed=true]").waitFor();
     assert.equal(
@@ -307,6 +314,32 @@ async function run() {
     assert.ok(await time.getAttribute("datetime"));
     assert.doesNotMatch(await time.innerText(), /Zuletzt bekannter Titel/);
     await checkLayout(visitor);
+
+    // Both endpoints can return a cached result while revalidating.
+    async function pollBoth(ms) {
+      await Promise.all([
+        visitor.waitForResponse("**/api/github/latest-commit"),
+        visitor.waitForResponse("**/api/spotify/recent-track"),
+        visitor.clock.fastForward(ms),
+      ]);
+      await visitor.clock.runFor(100);
+    }
+    stale = false;
+    await pollBoth(11500);
+    await visitor.getByText(/privaten Repository/).waitFor();
+    await visitor.getByText("Läuft gerade").waitFor();
+    const feeds = visitor.locator("#updates .feed");
+    const confirmed = await feeds.allInnerTexts();
+    const title = await visitor.getByText("Test audio").elementHandle();
+    stale = true;
+    await pollBoth(60500);
+    assert.deepEqual(await feeds.allInnerTexts(), confirmed);
+    assert.ok(await title.evaluate((element) => element.isConnected));
+    stale = false;
+    track = 2;
+    await pollBoth(11500);
+    await visitor.getByText("Next song").waitFor();
+    assert.equal(await feeds.first().innerText(), confirmed[0]);
     await visitor.close();
     assert.deepEqual([...violations], []);
   } finally {

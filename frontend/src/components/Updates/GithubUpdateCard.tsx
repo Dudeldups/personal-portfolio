@@ -53,9 +53,7 @@ const GithubUpdateCard = () => {
       </h3>
       <div role="status">
         <p className="feed-status">
-          {t(
-            commit?.stale ? "updates.github.stale" : "updates.github.subtitle",
-          )}
+          {t("updates.github.subtitle")}
           {commit && (
             <>
               {" "}

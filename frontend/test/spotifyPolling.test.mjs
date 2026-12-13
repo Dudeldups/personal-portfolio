@@ -68,16 +68,17 @@ test('initially hidden tabs make no request until visible', async () => {
   assert.equal(calls, 0); env.visible(true); await flush(); assert.equal(calls, 1); stop();
 });
 
-test("a stale GitHub response gets one early follow-up, then returns to normal polling", async () => {
+test("only the first stale response in each refresh cycle is provisional", async () => {
   const env = environment();
   let calls = 0, hidden = 0;
+  const refreshing = [];
   const stop = startPolling({
     load: async () => ++calls,
     intervalMs: 60000,
     followUpMs: 11000,
     isStale: value => value !== 3,
     onHidden: () => hidden++,
-    onSuccess() {}, onError() {},
+    onSuccess: (_, pending) => refreshing.push(pending), onError() {},
   });
   await flush();
   env.fire(11000); await flush();
@@ -85,6 +86,7 @@ test("a stale GitHub response gets one early follow-up, then returns to normal p
   env.fire(60000); await flush();
   env.fire(11000); await flush();
   assert.equal(calls, 5);
+  assert.deepEqual(refreshing, [true, false, false, true, false]);
   env.visible(false);
   assert.equal(hidden, 1);
   assert.equal(env.timers.size, 0);

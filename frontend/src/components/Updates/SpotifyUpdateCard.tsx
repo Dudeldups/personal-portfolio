@@ -26,11 +26,17 @@ const SpotifyUpdateCard = () => {
     () =>
       startPolling({
         load: getRecentSpotifyTrack,
-        onSuccess: (parsedTrack) =>
-          setLatestTrack({
-            data: parsedTrack,
-            isLoading: false,
-            error: parsedTrack ? null : "empty",
+        onSuccess: (parsedTrack, awaitingRefresh) =>
+          setLatestTrack((previous) => {
+            // The first cached response starts a refresh. Wait for the short
+            // follow-up before replacing a confirmed track with a fallback.
+            if (awaitingRefresh && previous.data && !previous.data.stale)
+              return previous;
+            return {
+              data: parsedTrack,
+              isLoading: false,
+              error: parsedTrack ? null : "empty",
+            };
           }),
         isStale: (track) => track?.stale === true,
         onHidden: () => {
@@ -61,14 +67,6 @@ const SpotifyUpdateCard = () => {
     duration: reduceMotion ? 0 : 0.35,
     ease: "easeOut",
   } as const;
-
-  const trackMotionKey = latestTrack.data
-    ? [
-        latestTrack.data.url,
-        latestTrack.data.playedAt ?? "now-playing",
-        latestTrack.data.isPlaying ? "playing" : "recent",
-      ].join(":")
-    : "empty";
 
   const status = !track
     ? "subtitle"
@@ -114,7 +112,7 @@ const SpotifyUpdateCard = () => {
             <LazyMotion features={domAnimation}>
               <AnimatePresence mode="wait" initial={false}>
                 <m.div
-                  key={trackMotionKey}
+                  key={track.url}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}

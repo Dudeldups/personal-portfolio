@@ -69,7 +69,6 @@ export const en = {
         yesterday: "Yesterday",
       },
       github: {
-        stale: "Last known update",
         title: "GitHub",
         subtitle: "Latest commit",
         link: "View commit",
