@@ -19,11 +19,14 @@ export function useHeroScroll() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let lastProgress = -1;
+    let previousY = window.scrollY;
+    let fromContent = false;
+    let snapTimer: number | undefined;
+    const splitY = () => Math.round(hero.offsetHeight * 0.35);
     function update() {
       frame = 0;
-      const height = hero.offsetHeight;
       const y = Math.max(0, window.scrollY);
-      const travel = height * 0.35;
+      const travel = splitY();
       const p = reduced.matches ? 1 : clamp(y / travel);
       const end =
         window.innerHeight + y >= document.documentElement.scrollHeight - 2;
@@ -36,7 +39,14 @@ export function useHeroScroll() {
         .pop();
       const contact =
         refs.contact?.current?.getBoundingClientRect().top ?? Infinity;
-      setActive(end ? "contact" : (current ?? "projects"));
+      // On tall screens both final anchors can share the same scroll position.
+      const updatesAtEnd =
+        end &&
+        window.location.hash === "#updates" &&
+        (refs.updates?.current?.getBoundingClientRect().top ?? -1) >= 0;
+      setActive(
+        updatesAtEnd ? "updates" : end ? "contact" : (current ?? "projects"),
+      );
       hero.classList.toggle(
         "at-contact",
         end || contact < window.innerHeight * 0.57,
@@ -63,16 +73,48 @@ export function useHeroScroll() {
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
+    // Let wheel, touch and keyboard scroll normally. Only finish a gesture
+    // that would otherwise leave the desktop hero partially collapsed.
+    function onScroll() {
+      schedule();
+      const y = window.scrollY;
+      const down = y > previousY;
+      previousY = y;
+      window.clearTimeout(snapTimer);
+      const split = splitY();
+      if (reduced.matches || y <= 0 || y >= split - 0.5) {
+        // Coming back from the project list should first land on the split.
+        fromContent = y > split + 1;
+        return;
+      }
+
+      snapTimer = window.setTimeout(() => {
+        if (
+          reduced.matches ||
+          getComputedStyle(hero).position !== "sticky" ||
+          window.scrollY !== y ||
+          splitY() !== split
+        )
+          return;
+        window.scrollTo({
+          top: down || fromContent ? split : 0,
+          behavior: "smooth",
+        });
+      }, 65);
+    }
     const observer = new ResizeObserver(schedule);
     observer.observe(page);
-    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("hashchange", schedule);
     window.addEventListener("resize", schedule);
     reduced.addEventListener("change", schedule);
     update();
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(snapTimer);
       observer.disconnect();
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", schedule);
       window.removeEventListener("resize", schedule);
       reduced.removeEventListener("change", schedule);
     };
