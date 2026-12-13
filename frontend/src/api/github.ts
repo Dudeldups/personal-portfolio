@@ -10,6 +10,26 @@ export type LatestGithubCommit = {
   stale: boolean;
 };
 
+export type GithubActivity = LatestGithubCommit & {
+  showPrivateNotice: boolean;
+};
+
+export function githubActivity(
+  commit: LatestGithubCommit,
+  previous: GithubActivity | null,
+): GithubActivity {
+  // Stale responses redact public commits as private too. Carry over only
+  // the notice for a previously confirmed private commit, never its fields.
+  return {
+    ...commit,
+    showPrivateNotice:
+      commit.isPrivate &&
+      (!commit.stale ||
+        (previous?.showPrivateNotice === true &&
+          previous.committedAt === commit.committedAt)),
+  };
+}
+
 export function parseLatestGithubCommit(
   payload: Partial<LatestGithubCommit>,
 ): LatestGithubCommit {

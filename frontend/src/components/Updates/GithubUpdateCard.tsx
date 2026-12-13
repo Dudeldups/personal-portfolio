@@ -4,7 +4,8 @@ import { FiGithub } from "react-icons/fi";
 import { startPolling } from "./polling";
 import {
   getLatestGithubCommit,
-  type LatestGithubCommit,
+  githubActivity,
+  type GithubActivity,
 } from "../../api/github";
 import { formatRelativeDate, initialState, type AsyncState } from "./utils";
 
@@ -12,9 +13,9 @@ const REFRESH_INTERVAL_MS = 60_000;
 
 const GithubUpdateCard = () => {
   const { t, i18n } = useTranslation();
-  const [latestCommit, setLatestCommit] = useState<
-    AsyncState<LatestGithubCommit>
-  >(() => initialState<LatestGithubCommit>());
+  const [latestCommit, setLatestCommit] = useState<AsyncState<GithubActivity>>(
+    () => initialState<GithubActivity>(),
+  );
 
   useEffect(
     () =>
@@ -23,15 +24,22 @@ const GithubUpdateCard = () => {
         intervalMs: REFRESH_INTERVAL_MS,
         followUpMs: 11_000,
         isStale: (commit) => commit.stale,
-        onSuccess: (data) =>
-          setLatestCommit({ data, isLoading: false, error: null }),
+        onSuccess: (commit) =>
+          setLatestCommit((previous) => ({
+            data: githubActivity(commit, previous.data),
+            isLoading: false,
+            error: null,
+          })),
         onError: () =>
           setLatestCommit({
             data: null,
             isLoading: false,
             error: "request-failed",
           }),
-        onHidden: () => setLatestCommit(initialState()),
+        onHidden: () =>
+          setLatestCommit((previous) =>
+            previous.data?.showPrivateNotice ? previous : initialState(),
+          ),
       }),
     [],
   );
@@ -45,8 +53,9 @@ const GithubUpdateCard = () => {
       </h3>
       <div role="status">
         <p className="feed-status">
-          {t("updates.github.subtitle")}
-          {commit?.stale && " · " + t("updates.github.stale")}
+          {t(
+            commit?.stale ? "updates.github.stale" : "updates.github.subtitle",
+          )}
           {commit && (
             <>
               {" "}
@@ -62,16 +71,16 @@ const GithubUpdateCard = () => {
         ) : !commit ? (
           <p>{t("updates.errors.request-failed")}</p>
         ) : commit.isPrivate ? (
-          !commit.stale && (
+          commit.showPrivateNotice && (
             <>
               <p>{t("updates.github.privateRepo")}</p>
               <img
                 src="/assets/images/alright_then_keep_your_secrets_meme.webp"
                 alt={t("updates.github.privateRepoImageAlt")}
-                width={210}
-                height={158}
+                width={300}
+                height={225}
                 loading="lazy"
-                className="mt-4"
+                className="mt-4 w-full max-w-[26rem]"
               />
             </>
           )

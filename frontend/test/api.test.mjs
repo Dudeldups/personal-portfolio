@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseLatestGithubCommit } from "../src/api/github.ts";
+import { githubActivity, parseLatestGithubCommit } from "../src/api/github.ts";
 import { asLastKnown, parseRecentSpotifyTrack } from "../src/api/spotify.ts";
 import { fetchJson } from "../src/api/fetchJson.ts";
 
@@ -16,6 +16,28 @@ test("the browser rejects invalid dates and untrusted links and hides private fi
   assert.equal(parseLatestGithubCommit({ ...commit, isPrivate: true }).url, null);
   assert.throws(() => parseRecentSpotifyTrack({ title: "title", artists: "artist", url: "https://example.org" }));
   assert.equal(parseRecentSpotifyTrack({ status: "empty" }), null);
+});
+
+test("GitHub keeps the private notice across refreshes only for the same confirmed private commit", () => {
+  const commit = parseLatestGithubCommit({
+    committedAt: "2026-10-01T10:00:00Z", message: "subject", repo: "demo/site",
+    sha: "aaaaaaa", isPrivate: false, url: "https://github.com/demo/site/commit/" + "a".repeat(40),
+  });
+  const hidden = parseLatestGithubCommit({ ...commit, isPrivate: true });
+  const stale = { ...hidden, stale: true };
+  const known = githubActivity(hidden, null);
+  const refreshing = githubActivity(stale, known);
+  assert.equal(known.showPrivateNotice, true);
+  assert.equal(refreshing.showPrivateNotice, true);
+  assert.equal(githubActivity(stale, refreshing).showPrivateNotice, true);
+  assert.equal(githubActivity(stale, null).showPrivateNotice, false);
+  assert.equal(githubActivity({ ...stale, committedAt: "2026-10-02T10:00:00Z" }, known).showPrivateNotice, false);
+  const published = githubActivity(commit, known);
+  assert.equal(published.showPrivateNotice, false);
+  const redacted = githubActivity(stale, published);
+  assert.equal(redacted.showPrivateNotice, false);
+  assert.equal(redacted.message, "");
+  assert.equal(redacted.url, null);
 });
 
 test("stale playback cannot be live and browser fallback expires at 24 hours", () => {
