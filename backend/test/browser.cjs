@@ -159,9 +159,17 @@ async function run() {
         })),
       );
       await checkLayout(page);
-      assert.equal(await page.locator("select:visible").inputValue(), "en");
+      await page.locator(".languages [lang=en][aria-pressed=true]").waitFor();
+      await page.keyboard.press("Tab");
+      await page.locator(".hero .topline > a:focus-visible").waitFor();
       assert.equal(
-        await page.locator("#projects img[loading=lazy]").count(),
+        await page
+          .locator(".hero .topline")
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+        "rgba(0, 0, 0, 0)",
+      );
+      assert.equal(
+        await page.locator("#projects .preview img[loading=lazy]").count(),
         4,
       );
       assert.equal(
@@ -174,17 +182,35 @@ async function run() {
         true,
       );
       if (width >= 1024) {
-        await page.locator('nav a[href="#projects"]').focus();
-        await page.keyboard.press("Enter");
-        await page.waitForFunction(
-          () => location.hash === "#projects" && scrollY > 0,
+        // Reduced motion starts at the project index. Navigate back from below.
+        await page.evaluate(() =>
+          window.scrollTo(0, document.body.scrollHeight),
         );
+        await page.locator('nav a[href="#projects"]').focus();
+      } else {
+        assert.equal(
+          await page.locator(".hero").evaluate((el) => el.offsetHeight),
+          page.viewportSize().height,
+        );
+        await page.locator(".scroll-cue").focus();
       }
-      for (const image of await page.locator("#projects img").all()) {
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => {
+        const top = document
+          .querySelector("#projects")
+          .getBoundingClientRect().top;
+        return (
+          location.hash === "#projects" && top >= 0 && top < innerHeight / 4
+        );
+      });
+      for (const image of await page.locator("#projects .preview img").all()) {
         await image.scrollIntoViewIfNeeded();
         await image.evaluate((img) => img.decode());
+        await image.click();
+        await page.locator("dialog[open] img").evaluate((img) => img.decode());
+        await page.keyboard.press("Escape");
       }
-      await page.locator("select:visible").selectOption("de");
+      await page.locator(".languages [lang=de]").click();
       await page.locator("html[lang=de]").waitFor();
       await checkLayout(page);
       await page.locator('footer a[href="/impressum"]').click();
@@ -251,7 +277,7 @@ async function run() {
     await visitor.goto(origin + "/#updates");
     await visitor.getByText("Letzter bekannter Stand").waitFor();
     await visitor.getByText("Test audio").waitFor();
-    assert.equal(await visitor.locator("select:visible").inputValue(), "de");
+    await visitor.locator(".languages [lang=de][aria-pressed=true]").waitFor();
     assert.equal(
       await visitor.locator('#updates a[href*="github.com"]').count(),
       0,
