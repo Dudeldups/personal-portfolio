@@ -10,6 +10,9 @@ import Updates from "../components/Updates/Updates";
 
 const HomePage = () => {
   const { t } = useTranslation();
+  const previewBothDirections =
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get("veil") === "both";
 
   return (
     <>
@@ -23,6 +26,13 @@ const HomePage = () => {
           <span />
           <span />
           <span />
+          {previewBothDirections && (
+            <>
+              <span />
+              <span />
+              <span />
+            </>
+          )}
         </div>
         <div className="hero-rings" aria-hidden="true">
           <span />
