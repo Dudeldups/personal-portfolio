@@ -76,6 +76,9 @@ async function run() {
   }
   async function checkLayout(page) {
     await checkWidth(page);
+    for (const name of ["DE – Deutsch", "EN – English"]) {
+      await page.getByRole("button", { name, exact: true }).waitFor();
+    }
     assert.equal(await page.locator("head title").count(), 1);
     assert.equal(
       await page.locator('link[rel="canonical"]').getAttribute("href"),

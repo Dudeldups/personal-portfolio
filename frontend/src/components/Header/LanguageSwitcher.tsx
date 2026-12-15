@@ -35,7 +35,7 @@ export default function LanguageSwitcher() {
         <button
           key={key}
           lang={key}
-          aria-label={label}
+          aria-label={`${key.toUpperCase()} – ${label}`}
           aria-pressed={i18n.resolvedLanguage === key}
           onClick={() => selectLanguage(key)}
         >
