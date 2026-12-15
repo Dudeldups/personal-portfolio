@@ -294,6 +294,24 @@ async function run() {
       await tablet.setViewportSize({ width, height: 900 });
       await checkWidth(tablet);
     }
+    // Keep the project index docked when resizing, including during a slide.
+    const resize = (height) => tablet.setViewportSize({ width: 1440, height });
+    const waitForIndex = (y) =>
+      tablet.waitForFunction((target) => {
+        const nav = document.querySelector(".hero .sections");
+        return scrollY === target && getComputedStyle(nav).opacity === "1";
+      }, y);
+    await resize(720);
+    await tablet.keyboard.press("ArrowDown");
+    await waitForIndex(252);
+    await resize(1200);
+    await waitForIndex(420);
+    await resize(720);
+    await waitForIndex(252);
+    await tablet.keyboard.press("ArrowUp");
+    await tablet.waitForFunction(() => scrollY < 252);
+    await resize(1200);
+    await tablet.waitForFunction(() => scrollY === 0);
     await tablet.close();
     const visitor = await browser.newPage({
       locale: "de-DE",

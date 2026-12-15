@@ -36,6 +36,7 @@ export function useHeroScroll() {
       Math.round(hero.offsetHeight * (mobile.matches ? 1 : 0.35));
     const enabled = () =>
       !reduced.matches && getComputedStyle(hero).position === "sticky";
+    let desktopSplit = enabled() ? splitY() : 0;
 
     function update(now: number) {
       frame = 0;
@@ -189,10 +190,27 @@ export function useHeroScroll() {
         }, 90);
       }
     }
-    function reset() {
-      slide = null;
-      lastProgress = -1;
+    function onResize() {
       window.clearTimeout(settleTimer);
+      const oldSplit = desktopSplit;
+      desktopSplit = enabled() ? splitY() : 0;
+      const y = window.scrollY;
+      if (!desktopSplit) {
+        slide = null;
+      } else if (slide && oldSplit) {
+        // Keep the slide's timing, direction and optional anchor across resizes.
+        slide.from *= desktopSplit / oldSplit;
+        slide.to = slide.to ? desktopSplit : 0;
+      } else if (y > 0) {
+        // Keep the index docked without pulling readers back from later sections.
+        const atIndex = oldSplit > 0 && Math.abs(y - oldSplit) <= 1;
+        if (atIndex || y < desktopSplit) {
+          const top = atIndex || y >= desktopSplit / 2 ? desktopSplit : 0;
+          window.scrollTo({ top, behavior: "instant" });
+          previousY = window.scrollY;
+        }
+      }
+      lastProgress = -1;
       schedule();
     }
     const observer = new ResizeObserver(schedule);
@@ -216,8 +234,8 @@ export function useHeroScroll() {
     hero.addEventListener("click", onClick);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("hashchange", schedule);
-    window.addEventListener("resize", reset);
-    reduced.addEventListener("change", reset);
+    window.addEventListener("resize", onResize);
+    reduced.addEventListener("change", onResize);
     update(performance.now());
     return () => {
       cancelAnimationFrame(frame);
@@ -229,8 +247,8 @@ export function useHeroScroll() {
       hero.removeEventListener("click", onClick);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("hashchange", schedule);
-      window.removeEventListener("resize", reset);
-      reduced.removeEventListener("change", reset);
+      window.removeEventListener("resize", onResize);
+      reduced.removeEventListener("change", onResize);
     };
   }, [refs]);
   return { header, active };
